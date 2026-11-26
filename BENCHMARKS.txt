@@ -1,0 +1,32 @@
+VIA desktop comparison — 2026-11-26
+
+Tested: updated VIA Local (Electron 45.5.0) versus VIA Rust (Tauri 2 / system WebKit), based on commit c9af281.
+This is NOT a comparison against the official VIA 3.0.0 binary, which did not launch successfully on this Mac.
+Hardware: Apple M4, 16 GiB RAM, AC power; macOS 27.2.1 (26B131); Feker Alice75 over USB.
+Both builds use the same patched VIA frontend and bundled Alice75 definition. The proposed version without the vendor definition has not been benchmarked.
+
+METHOD
+One warm-up launch of each app excluded, then five measured launches per app. Order alternated between pairs. Apps ran one at a time; existing app profiles and OS caches were retained. No reboot or cache purge. Other desktop applications remained open.
+Startup: monotonic time from subprocess launch to a shared benchmark-only renderer marker: layer controls and a canvas present, fonts ready, then two animation frames. Includes native process startup and keyboard loading. Marker polling resolution 20 ms; native log delivery adds small overhead. This is a readiness proxy, not a physical display/pixel measurement.
+Memory: sum of RSS for the app process and helpers. Electron descendants included; Rust includes newly launched WebKit GPU, WebContent, and Networking XPC services. WebKit attribution uses the before/after process set because XPC helpers are parented by launchd. No lingering helpers were reported. Unrelated WebKit process creation would be a confounder.
+After readiness, wait five seconds; sample RSS six times over approximately five seconds. Report median per run, then median across runs. Idle CPU is change in cumulative process CPU time over that same short window; 100% means one full CPU core.
+RSS may double-count shared pages and excludes compressed/swapped memory; it is not macOS physical footprint or uniquely attributable RAM. Short idle CPU samples are not battery-life measurements.
+Bundle size: logical bytes in delivered .app bundles, counting each regular-file inode once and excluding symlinks. Does not include the system WebKit runtime already supplied by macOS.
+
+RESULTS (median; min–max across five runs)
+Warm launch to keyboard UI ready
+  electron: 1.287 s; 0.994–1.399
+  rust: 1.043 s; 0.979–1.182
+Summed process RSS
+  electron: 663.031 MiB; 658.172–710.945
+  rust: 620.094 MiB; 537.734–668.383
+Early idle CPU
+  electron: 0.371 % of one core; 0.187–4.092
+  rust: 1.297 % of one core; 0.939–1.482
+Bundle logical size: Electron 308,728,147 bytes (294.43 MiB); Rust 17,185,960 bytes (16.39 MiB).
+
+INTERPRETATION
+Use these measurements only for these builds and this machine. The runtime, browser engine, IPC path, USB implementation, and packaging all differ; the test does not isolate the Rust language as the cause.
+The app retains VIA’s React/JavaScript frontend. Rust/Tauri replaces the Electron shell and handles raw HID plus native file exports. On macOS the app uses system WebKit instead of bundling Chromium/Node.
+Not measured: cold boot startup, key remapping latency, full keymap reload timing separately from startup, sustained interaction speed, actual physical-key latency, power draw, or other keyboards/machines.
+No keyboard mappings were written by the benchmark. Only timing, memory/CPU counts, and generic process names were collected; no personal configuration data is included.

@@ -1,0 +1,83 @@
+# VIA Desktop Rust
+
+An unofficial VIA desktop app that retains VIA’s familiar interface while replacing Electron with Rust and Tauri. On macOS, it uses the system WebKit engine and a native Rust USB HID backend instead of bundling Chromium and Node.js.
+
+This is an early macOS prototype, not an official VIA release or a complete Rust rewrite. The frontend remains VIA’s React/JavaScript application.
+
+## How it differs
+
+- Rust `hidapi` transport for VIA/QMK raw-HID commands, with bounded timeouts and response validation.
+- Tauri 2 shell using macOS WebKit.
+- Native file export dialogs and bundled fonts.
+- A substantially smaller macOS app bundle in the tested prototype.
+- Upstream VIA keyboard catalog bundled for local use. Vendor-only definitions must be imported by the user; no Alice75 vendor JSON or personal keyboard layouts are included in this repository.
+
+## Benchmarks
+
+Five measured warm launches per app after one excluded warm-up, on an Apple M4 Mac with 16 GiB RAM, on AC power. Medians:
+
+| Measurement | Updated Electron build | Rust/Tauri prototype |
+| --- | ---: | ---: |
+| Launch to keyboard UI ready | 1.29 s | 1.04 s |
+| Summed process RSS, including helpers | 663 MiB | 620 MiB |
+| Short-window idle CPU (% of one core) | 0.37% | 1.30% |
+| App bundle size | 294.4 MiB | 16.4 MiB |
+
+The prototype had about 19% shorter median warm startup and a 94% smaller bundle. Memory savings were modest, and idle CPU was higher. This does not establish universally better speed, memory efficiency, or battery life. System WebKit is not counted in the app bundle size.
+
+These measurements compare our updated Electron build against the earlier Rust prototype at commit `c9af281` in [via-desktop](https://github.com/justmedude/via-desktop/tree/c9af281). Both benchmark builds included a locally supplied Alice75 definition. The standalone build here omits that file and has not been rebenchmarked. The official VIA 3.0.0 binary was not the baseline because it did not launch on the test machine. See [benchmark methodology](BENCHMARKS.txt).
+
+## Build on macOS
+
+Requires Node.js 20 or later, npm, Git, stable Rust, and the Xcode command-line tools. Apple Silicon is the tested target.
+
+```sh
+npm ci --ignore-scripts
+npm run build:frontend
+npm run tauri:build
+```
+
+The frontend script downloads pinned VIA application source into the generated `.frontend/` directory and applies the included patches. Changes inside that generated checkout are overwritten on rebuild. The keyboard catalog comes from upstream VIA’s dependency lockfile; the build does not inject vendor profiles.
+
+Output: `src-tauri/target/release/bundle/macos/VIA Desktop Rust.app`.
+
+Local builds are not Apple notarized and have no automatic updater. No binaries are published by this initial repository.
+
+## Keyboard definitions
+
+Connect a VIA-compatible keyboard over USB. Keyboards present in VIA’s catalog should be recognized. For a vendor-only keyboard, obtain its definition from the vendor, enable the Design tab in Settings, and import the definition there. Use the appropriate definition version supplied by the vendor. Keep these files outside the checkout.
+
+A hardware definition describes the keyboard; a saved layout contains personal mappings and macros. Neither needs to be committed to this project. VIA’s Save + Load pane handles personal layout backups.
+
+## Tests
+
+```sh
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+Run these after preparing the frontend with the build steps above. Five JavaScript bridge tests and ten Rust transport tests use synthetic fixtures. They cover discovery, filtering, framing, disconnects, timeouts, malformed replies, unsolicited-report bounds, and native export bytes.
+
+A prior Alice75 hardware test verified matching Rust/Electron exports, a reversible single-key remap read back through Electron, and full backup restoration confirmed after restart. No personal exports or macros are included here.
+
+Optional read-only hardware probe, after building and closing other configurators:
+
+```sh
+npm run tauri:probe
+```
+
+The probe prints live keymap bytes locally. Do not paste private keyboard output into public issues.
+
+## Limitations
+
+- Hardware validation has been limited to Alice75 over USB, VIA protocol 12. Other devices and operating systems are unverified.
+- QMK’s separate HID console interface is not implemented.
+- Unsolicited synchronization reports are read during command exchanges; idle notifications are not continuously consumed.
+- The file export adapter implements VIA’s Blob-write flow, not the full File System Access API.
+- Physical-key latency, unplug/replug, sleep/wake, lighting changes, cold startup, and battery impact have not been validated.
+
+## License and upstream credit
+
+GPLv3; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Derived from [cebby2420/via-desktop](https://github.com/cebby2420/via-desktop), with the frontend from [the-via/app](https://github.com/the-via/app). Existing notices remain applicable. This project is independent and is not endorsed by the VIA maintainers.
+
+Changes dated 2026-11-26 include the Rust/Tauri shell, native HID and file bridges, WebKit font/redraw patches, synthetic transport tests, and separation from the Electron wrapper. Binary releases must provide the complete corresponding source, build scripts, and applicable dependency notices; a link to an unmodified upstream release alone is insufficient.

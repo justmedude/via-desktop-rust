@@ -1,0 +1,17 @@
+node_modules/
+.frontend/
+public/
+public-tauri/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+*.log
+.env
+.env.*
+*.layout.json
+profiles/
+backups/
+private-test-data/
+outputs/
+*.app/
+*.dmg

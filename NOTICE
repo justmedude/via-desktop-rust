@@ -1,0 +1,29 @@
+VIA Desktop Rust — third-party attribution and modification notice
+
+This project derives from cebby2420/via-desktop (GPLv3):
+https://github.com/cebby2420/via-desktop
+
+Its frontend is the-via/app (GPLv3), pinned to
+75a7275fd4e13b20f6d646583c5b6cbac8a9e92d:
+https://github.com/the-via/app
+The build applies the included local modifications to that source.
+
+The upstream copyright, license, and warranty notices remain applicable.
+Original authors retain their respective copyrights. This is an unofficial
+project, not an endorsement by either upstream project.
+
+Modifications dated 2026-11-26: replace the Electron application shell with
+Tauri 2 and Rust hidapi; bridge VIA's WebHID calls and native file exports;
+bundle fonts; correct WebKit font loading and key-label redraw; test transport
+failure modes. This repository does not include vendor-only definitions or
+personal keyboard configuration data.
+
+The project as a whole is distributed under GNU GPL version 3. The full text
+is in LICENSE. Dependencies retain their own licenses and notices. The build
+copies the bundled Fira Sans and Fira Sans Condensed license files alongside
+the fonts. Before distributing binaries, package all applicable third-party
+notices and make the complete corresponding source available, including the
+exact frontend source, patches, and build scripts.
+
+The keyboard app icon in assets/icon.svg is original to this project and is
+distributed under the same GPLv3 license; PNG/ICNS files are generated from it.
