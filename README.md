@@ -68,9 +68,22 @@ npm run tauri:probe
 
 The probe prints live keymap bytes locally. Do not paste private keyboard output into public issues.
 
+## Hardware compatibility
+
+Testing so far is on macOS over USB; this is not a guarantee of every feature on every firmware revision.
+
+| Keyboard | Observed firmware protocol | Verified behavior | Remaining limitations |
+| --- | --- | --- | --- |
+| Feker Alice75 | VIA 12 | Layout reading, matching Rust/Electron exports, reversible single-key remap, full backup restoration after app restart | Physical keypress/knob behavior, unplug/reconnect, sleep/wake, and lighting remain unverified |
+| Qwertykeys QK75 ANSI | VIA 9 | Detection, live layout reading, four-layer controls, layer switching, and imported-definition persistence after app restart; user reports basic use works | Remap/restore, export/import accuracy, physical keypress/knob behavior, unplug/reconnect, and sleep/wake remain unverified; some macro labels decode incorrectly |
+
+The QK75 test used a locally imported V2 definition. The current vendor download matched the device ID and layout but lacked the V2-required `lighting` field; the local compatibility copy added `"lighting": "none"`, leaving the matrix and layout unchanged. This disables definition-based lighting controls and does not alter keyboard firmware or mappings. Neither that definition nor any personal configurations are distributed here.
+
+Qwertykeys' [QK75 build guide](https://qwertykeys.notion.site/QK75-Build-Guide-b55a15fd9d704624a9c5c9ed5bd62255) also notes possible VIA macro incompatibility. Macro editing and restoration on the tested QK75 firmware are not validated. No mappings or firmware were changed during this read-only test.
+
 ## Limitations
 
-- Hardware validation has been limited to Alice75 over USB, VIA protocol 12. Other devices and operating systems are unverified.
+- Other keyboards, firmware revisions, and operating systems are unverified.
 - QMK’s separate HID console interface is not implemented.
 - Unsolicited synchronization reports are read during command exchanges; idle notifications are not continuously consumed.
 - The file export adapter implements VIA’s Blob-write flow, not the full File System Access API.
