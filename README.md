@@ -41,7 +41,7 @@ The frontend script downloads pinned VIA application source into the generated `
 
 Output: `src-tauri/target/release/bundle/macos/VIA Desktop Rust.app`.
 
-Local builds are not Apple notarized and have no automatic updater. No binaries are published by this initial repository.
+Apple Silicon macOS prerelease builds are available from [GitHub Releases](https://github.com/justmedude/via-desktop-rust/releases). Builds are ad-hoc signed, not Apple notarized, and have no automatic updater. Intel Mac builds are not provided.
 
 ## Keyboard definitions
 
