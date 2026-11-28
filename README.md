@@ -178,3 +178,24 @@ printed or persisted. Alice75 GUI loading and layer switching also passed with t
 Multiple physical keyboards concurrently remain to be validated. The same check
 found and corrected a 2D label regression from v0.1.1: keycaps now retry their
 first paint when fonts become ready, without repeating a successful first paint.
+
+### Measured batching comparison
+
+Five alternating warm launches per build on Alice75 / Apple M4 / 16 GiB /
+macOS 27.2.1, visible 2D view and AC power, with one warm-up per build excluded:
+
+| Median | Previous transport | Batched transport |
+|---|---:|---:|
+| Startup to loaded keyboard | 1.035 s | 1.033 s |
+| Keymap read phase | 74 ms | 75 ms |
+| Keymap bridge calls | 28 | 4 |
+| Keymap USB requests | 28 | 28 |
+| Idle CPU, one core | 0.369% | 0.368% |
+| Summed RSS | 694.4 MiB | 689.7 MiB |
+
+Both variants used matching UI/font fixes to isolate transport changes. Idle
+samples began five seconds after readiness and lasted about 20 seconds. RSS
+sums include WebKit helpers and can double-count shared pages. Observed ranges
+overlap: this test demonstrates 85.7% fewer keymap bridge calls, not a meaningful
+startup, load-time, CPU, or memory improvement on this board. Multi-board hardware
+latency was not measured.

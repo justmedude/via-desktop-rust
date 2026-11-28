@@ -1,6 +1,6 @@
 {
   "name": "via-desktop-rust",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Unofficial VIA desktop app with a Rust/Tauri backend and the VIA web interface",
   "license": "GPL-3.0-only",
