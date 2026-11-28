@@ -94,3 +94,28 @@ Qwertykeys' [QK75 build guide](https://qwertykeys.notion.site/QK75-Build-Guide-b
 GPLv3; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Derived from [cebby2420/via-desktop](https://github.com/cebby2420/via-desktop), with the frontend from [the-via/app](https://github.com/the-via/app). Existing notices remain applicable. This project is independent and is not endorsed by the VIA maintainers.
 
 Changes dated 2026-11-26 include the Rust/Tauri shell, native HID and file bridges, WebKit font/redraw patches, synthetic transport tests, and separation from the Electron wrapper. Binary releases must provide the complete corresponding source, build scripts, and applicable dependency notices; a link to an unmodified upstream release alone is insufficient.
+
+### Local optimization work
+
+The desktop bridge coalesces concurrent device-list requests and caches enumeration
+for one second. Discovery starts at 1.5-second intervals, backs off to five seconds
+when stable, and uses fifteen seconds while the window is hidden. Focus or a
+visibility change triggers a fresh scan. This trades background hotplug detection
+latency for fewer wakeups; manual device reloads still query the bridge.
+
+Definition imports now explain V2/V3 mismatches, use UTF-8 text, and await storage
+before reconnecting. Device reloads serialize, unresolved devices remain available
+for recovery, and reopening a HID handle no longer installs duplicate input-report
+listeners. Failed catalog lookups have a 30-second cooldown; a locally imported
+definition bypasses that wait.
+
+`npm test` includes deterministic discovery and recovery regressions. Run
+`npm run build:frontend` first to enable the tests of patched upstream modules
+(otherwise those tests are explicitly skipped). A simulated minute with one stable
+device makes 14 visible-window or 4 hidden-window discovery calls, compared with
+40 on the previous fixed timer. These are scan counts, not CPU or battery benchmarks.
+
+Manual validation of this local build on Alice75: the V3-in-V2 import warning
+appeared correctly, and importing the vendor definition after starting with no
+stored definition restored the live four-layer configuration without restarting.
+No keymap or macro writes were made during that check.

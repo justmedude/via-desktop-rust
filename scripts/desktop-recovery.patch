@@ -1,0 +1,186 @@
+diff --git a/src/components/panes/design.tsx b/src/components/panes/design.tsx
+index 520afa3..f58b72f 100644
+--- a/src/components/panes/design.tsx
++++ b/src/components/panes/design.tsx
+@@ -132,7 +132,7 @@ const makeReaderPromise = (file: File): Promise<[string, string]> => {
+     };
+     reader.onerror = rej;
+     reader.onabort = rej;
+-    reader.readAsBinaryString(file);
++    reader.readAsText(file);
+   });
+ };
+ 
+@@ -222,7 +222,7 @@ function importDefinitions(
+   dispatch: Dispatch<any>,
+   setErrors: (errors: string[]) => void,
+ ) {
+-  Promise.all(files.map(makeReaderPromise)).then((results) => {
++  Promise.all(files.map(makeReaderPromise)).then(async (results) => {
+     let errors: string[] = [];
+     setErrors([]);
+     const definitions = results
+@@ -247,6 +247,13 @@ function importDefinitions(
+                   : keyboardDefinitionV3ToVIADefinitionV3(res);
+             return definition;
+           } else {
++            const otherVersionValid = version === 'v2'
++              ? isKeyboardDefinitionV3(res) || isVIADefinitionV3(res)
++              : isKeyboardDefinitionV2(res) || isVIADefinitionV2(res);
++            if (otherVersionValid) {
++              errors = [`${fileName}: This is a ${version === 'v2' ? 'V3' : 'V2'} definition. Turn ${version === 'v2' ? 'off' : 'on'} "Use V2 definitions" and load it again.`];
++              return null;
++            }
+             errors = (
+               version === 'v2'
+                 ? isKeyboardDefinitionV2.errors ||
+@@ -271,7 +278,7 @@ function importDefinitions(
+       setErrors(errors);
+     } else {
+       dispatch(loadCustomDefinitions({definitions, version}));
+-      dispatch(storeCustomDefinitions({definitions, version}));
++      await dispatch(storeCustomDefinitions({definitions, version}));
+       dispatch(
+         ensureSupportedIds({
+           productIds: definitions.map((d) => d.vendorProductId),
+@@ -279,8 +286,10 @@ function importDefinitions(
+         }),
+       );
+       dispatch(selectDevice(null));
+-      dispatch(reloadConnectedDevices());
++      await dispatch(reloadConnectedDevices());
+     }
++  }).catch(() => {
++    setErrors(['Could not read or load the definition. Select the JSON file and try again.']);
+   });
+ }
+ 
+diff --git a/src/shims/node-hid.ts b/src/shims/node-hid.ts
+index d6b3556..557516b 100644
+--- a/src/shims/node-hid.ts
++++ b/src/shims/node-hid.ts
+@@ -12,6 +12,7 @@ const globalBuffer: {
+ const eventWaitBuffer: {
+   [path: string]: ((a: Uint8Array) => void)[];
+ } = {};
++const listeningDevices = new WeakSet<HIDDevice>();
+ type InputReportHandler = (message: Uint8Array) => boolean;
+ const inputReportHandlers: {
+   [path: string]: InputReportHandler[];
+@@ -144,7 +145,8 @@ const ExtendedHID = {
+     }
+     // Should we unsubscribe at some point of time
+     setupListeners() {
+-      if (this._hidDevice) {
++      if (this._hidDevice && !listeningDevices.has(this._hidDevice._device)) {
++        listeningDevices.add(this._hidDevice._device);
+         this._hidDevice._device.addEventListener('inputreport', (e) => {
+           const message = new Uint8Array(e.data.buffer);
+           const wasHandled = inputReportHandlers[this.path].some((handler) =>
+diff --git a/src/store/definitionsSlice.ts b/src/store/definitionsSlice.ts
+index 4e2a42c..d13ba0c 100644
+--- a/src/store/definitionsSlice.ts
++++ b/src/store/definitionsSlice.ts
+@@ -328,6 +328,8 @@ export const loadLayoutOptions = (): AppThunk => async (dispatch, getState) => {
+   }
+ };
+ 
++const definitionRetryAfter = new Map<string, number>();
++
+ // Take a list of authorized devices and attempt to resolve any missing definitions
+ export const reloadDefinitions =
+   (authorizedDevices: AuthorizedDevice[]): AppThunk =>
+@@ -337,11 +339,10 @@ export const reloadDefinitions =
+     const definitions = getDefinitions(state);
+     const missingDevicesToFetchDefinitions = authorizedDevices.filter(
+       ({vendorProductId, requiredDefinitionVersion}) => {
+-        return (
+-          !definitions ||
+-          !definitions[vendorProductId] ||
+-          !definitions[vendorProductId][requiredDefinitionVersion]
+-        );
++        const missing = !definitions?.[vendorProductId]?.[requiredDefinitionVersion];
++        const key = `${vendorProductId}:${requiredDefinitionVersion}`;
++        if (!missing) definitionRetryAfter.delete(key);
++        return missing && Date.now() >= (definitionRetryAfter.get(key) ?? 0);
+       },
+     );
+     const missingDefinitionsSettledPromises = await Promise.allSettled(
+@@ -353,7 +354,9 @@ export const reloadDefinitions =
+     // Error Reporting
+     missingDefinitionsSettledPromises.forEach((settledPromise, i) => {
+       const device = missingDevicesToFetchDefinitions[i];
++      const key = `${device.vendorProductId}:${device.requiredDefinitionVersion}`;
+       if (settledPromise.status === 'rejected') {
++        definitionRetryAfter.set(key, Date.now() + 30000);
+         const deviceInfo = extractDeviceInfo(device);
+         dispatch(
+           logAppError({
+diff --git a/src/store/devicesThunks.ts b/src/store/devicesThunks.ts
+index c1c7bfd..2bd740d 100644
+--- a/src/store/devicesThunks.ts
++++ b/src/store/devicesThunks.ts
+@@ -43,7 +43,6 @@ import type {
+ } from 'src/types/types';
+ import {createRetry} from 'src/utils/retry';
+ import {extractDeviceInfo, logAppError} from './errorsSlice';
+-import {tryForgetDevice} from 'src/shims/node-hid';
+ import {isAuthorizedDeviceConnected} from 'src/utils/type-predicates';
+ import {loadFirmwareVersion, loadKeycodesVersion} from './firmwareSlice';
+ import {loadDefinitionName} from './definitionNameSlice';
+@@ -129,8 +128,25 @@ const selectConnectedDevice =
+ 
+ // This scans for potentially compatible devices, filter out the ones that have the correct protocol
+ // and then optionally will select the first one if the current selection is non-existent
++let reloadRunning: Promise<void> | undefined;
++let reloadAgain = false;
+ export const reloadConnectedDevices =
+-  (): AppThunk => async (dispatch, getState) => {
++  (): AppThunk<Promise<void>> => (dispatch, getState) => {
++    if (reloadRunning) {
++      reloadAgain = true;
++      return reloadRunning;
++    }
++    reloadRunning = (async () => {
++      do {
++        reloadAgain = false;
++        await reloadConnectedDevicesOnce()(dispatch, getState, undefined);
++      } while (reloadAgain);
++    })().finally(() => { reloadRunning = undefined; });
++    return reloadRunning;
++  };
++
++const reloadConnectedDevicesOnce =
++  (): AppThunk<Promise<void>> => async (dispatch, getState) => {
+     const state = getState();
+     const selectedDevicePath = getSelectedDevicePath(state);
+     const forceRequest = getForceAuthorize(state);
+@@ -235,10 +251,7 @@ export const reloadConnectedDevices =
+ 
+     dispatch(updateUnresolvedDefinitionDevices(unresolvedDefinitionDevices));
+ 
+-    // Remove authorized devices that we could not find definitions for
+-    authorizedDevices
+-      .filter((device) => !isAuthorizedDeviceConnected(device, newDefinitions))
+-      .forEach(tryForgetDevice);
++    // Keep unresolved devices open so importing a definition can recover in place.
+ 
+     const validDevicesArr = Object.entries(connectedDevices);
+     validDevicesArr.forEach(([path, d]) => {
+@@ -254,7 +267,7 @@ export const reloadConnectedDevices =
+     ) {
+       const firstConnectedDevice = validDevicesArr[0][1];
+ 
+-      dispatch(selectConnectedDevice(firstConnectedDevice));
++      await dispatch(selectConnectedDevice(firstConnectedDevice));
+     } else if (validDevicesArr.length === 0) {
+       dispatch(selectDevice(null));
+       dispatch(setForceAuthorize(true));
+@@ -266,6 +279,6 @@ export const loadSupportedIds = (): AppThunk => async (dispatch) => {
+   dispatch(updateSupportedIds(getSupportedIdsFromStore()));
+   // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+   await dispatch(updateDefinitions(getDefinitionsFromStore()));
+-  dispatch(loadStoredCustomDefinitions());
++  await dispatch(loadStoredCustomDefinitions());
+   dispatch(reloadConnectedDevices());
+ };

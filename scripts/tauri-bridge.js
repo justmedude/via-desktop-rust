@@ -49,15 +49,53 @@
   }
   const hid = new NativeHID();
   Object.defineProperty(navigator,'hid',{value:hid});
-  let scanning=false;let known=new Set();
-  setInterval(async()=>{
-    if(scanning)return;scanning=true;
+  // Share concurrent discovery requests and cache results briefly: the upstream UI
+  // may request the same device list several times during one reload.
+  let discovery;
+  let lastDiscovery = -Infinity;
+  let discovered = [];
+  const discover = hid.getDevices.bind(hid);
+  hid.getDevices = async () => {
+    if (discovery) return discovery;
+    if (Date.now() - lastDiscovery < 1000) return discovered;
+    discovery = discover().then(devices => {
+      discovered = devices;
+      lastDiscovery = Date.now();
+      return devices;
+    }).finally(() => { discovery = undefined; });
+    return discovery;
+  };
+  let known = new Set();
+  let timer;
+  let scanning = false;
+  let rescan = false;
+  let stableScans = 0;
+  const scan = async () => {
+    clearTimeout(timer);
+    if (scanning) { rescan = true; return; }
+    scanning = true;
     try {
-      const ds=await hid.getDevices();
-      for(const device of ds)if(!known.has(device.path)){const e=new Event('connect');Object.assign(e,{device});hid.dispatchEvent(e);}
-      known=new Set(ds.map(d=>d.path));
-    }catch(e){console.warn('USB scan failed',e)}finally{scanning=false}
-  },1500);
+      const ds = await hid.getDevices();
+      const paths = new Set(ds.map(d => d.path));
+      const changed = paths.size !== known.size || [...paths].some(p => !known.has(p));
+      stableScans = changed ? 0 : stableScans + 1;
+      for (const device of ds) if (!known.has(device.path)) {
+        const e = new Event('connect'); Object.assign(e, {device}); hid.dispatchEvent(e);
+      }
+      known = paths;
+    } catch (e) { console.warn('USB scan failed', e); }
+    finally {
+      scanning = false;
+      // Visible steady state: 5 s; hidden: 15 s. Focus triggers an immediate scan.
+      const delay = rescan ? 0 : document.hidden ? 15000 : stableScans >= 2 ? 5000 : 1500;
+      rescan = false;
+      timer = setTimeout(scan, delay);
+    }
+  };
+  const scanNow = () => { lastDiscovery = -Infinity; stableScans = 0; void scan(); };
+  window.addEventListener('focus', scanNow);
+  document.addEventListener('visibilitychange', scanNow);
+  timer = setTimeout(scan, 1500);
   window.showSaveFilePicker=async({suggestedName='via-export.json'}={})=>({
     name:suggestedName,
     createWritable:async()=>{

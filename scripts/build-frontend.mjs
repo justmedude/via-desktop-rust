@@ -33,13 +33,8 @@ edit("src/utils/device-store.ts", (s) =>
       "    // Desktop reads the local catalog hash above.",
     ),
 );
-edit("src/store/devicesThunks.ts", (s) =>
-  s.replace(
-    "  dispatch(loadStoredCustomDefinitions());",
-    "  await dispatch(loadStoredCustomDefinitions());",
-  ),
-);
 run("git", ["apply", path.join(root, "scripts/webkit-fonts.patch")]);
+run("git", ["apply", path.join(root, "scripts/desktop-recovery.patch")]);
 run("npm", ["run", "build:kbs"]);
 fs.copyFileSync(
   path.join(root, "scripts/vite.desktop.config.mjs"),
