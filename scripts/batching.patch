@@ -1,0 +1,57 @@
+--- a/src/shims/node-hid.ts
++++ b/src/shims/node-hid.ts
+@@ -209,6 +209,16 @@
+       }
+     }
+ 
++    get supportsKeymapBatch() {
++      return typeof (this._hidDevice?._device as any)?.readKeymap === 'function';
++    }
++
++    async readKeymap(offset: number, size: number): Promise<number[]> {
++      await this.openPromise;
++      if (!this._hidDevice?._device.opened) await this.open();
++      return (this._hidDevice!._device as any).readKeymap(offset, size);
++    }
++
+     async write(arr: number[]) {
+       await this.openPromise;
+       if (this._hidDevice && !this._hidDevice._device.opened) {
+--- a/src/utils/keyboard-api.ts
++++ b/src/utils/keyboard-api.ts
+@@ -286,6 +286,20 @@
+     layer: number,
+   ): Promise<number[]> {
+     const length = rows * cols;
++    if (this.getHID().supportsKeymapBatch) {
++      return new Promise<number[]>((res, rej) => {
++        this.commandQueueWrapper.commandQueue.push({res, rej, args: async () => {
++          const bytes: number[] = [];
++          for (let position = 0; position < length * 2; position += 224) {
++            bytes.push(...await this.getHID().readKeymap(
++              layer * length * 2 + position, Math.min(224, length * 2 - position),
++            ));
++          }
++          res(shiftBufferTo16Bit(bytes));
++        }});
++        if (!this.commandQueueWrapper.isFlushing) this.flushQueue();
++      });
++    }
+     const MAX_KEYCODES_PARTIAL = 14;
+     const bufferList = new Array<number>(
+       Math.ceil(length / MAX_KEYCODES_PARTIAL),
+@@ -717,8 +731,12 @@
+         this.commandQueueWrapper.commandQueue.shift() as CommandQueueEntry;
+       // This allows us to queue promises in between hid commands, useful for timeouts
+       if (typeof args === 'function') {
+-        await args();
+-        res();
++        try {
++          await args();
++          res();
++        } catch (error) {
++          rej(error);
++        }
+       } else {
+         try {
+           const ans = await this._hidCommand(...args);

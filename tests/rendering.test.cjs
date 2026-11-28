@@ -64,6 +64,7 @@ test('2D keycaps paint once at mount and redraw on font completion',{skip:!ts},(
  const end=source.indexOf('  // Set Z',start);
  let paints=0,listener,cleanup;
  const context={React:{useCallback:fn=>fn,useRef:v=>({current:v})},useEffect:fn=>{const result=fn();if(result)cleanup=result},canvasRef:{current:{}},color:{t:'#000'},label:{label:'Synthetic'},skipFontCheck:false,textureWidth:1,textureHeight:1,scale:[1,1],shouldRotate:false,paintKeycap:()=>{paints++},setOverflowsTexture:()=>{},document:{fonts:{check:()=>true,ready:Promise.resolve(),addEventListener:(_,fn)=>listener=fn,removeEventListener:(_,fn)=>{assert.equal(fn,listener);listener=null}}}};
+ context.hasPainted={current:false};
  vm.runInNewContext(source.slice(start,end),context);
  assert.equal(paints,1);listener();assert.equal(paints,2);cleanup();assert.equal(listener,null);
 });
@@ -74,4 +75,13 @@ test('on-demand frames continue through active springs and stop after settling',
  vm.runInNewContext(source.slice(start,end)+'\nSpringFrames();',{springFrameLoop,useFrame:fn=>callback=fn});
  callback({invalidate:()=>frames++});callback({invalidate:()=>frames++});assert.equal(frames,2);
  springFrameLoop.idle=true;callback({invalidate:()=>frames++});assert.equal(frames,2);
+});
+test('2D keycaps retry a missed initial paint when fonts become ready',{skip:!ts},async()=>{
+ const source=fs.readFileSync(root+'/src/components/two-string/unit-key/keycap.tsx','utf8');
+ const start=source.indexOf('  const redraw = React.useCallback');const end=source.indexOf('  // Set Z',start);
+ let loaded=false,paints=0,resolveReady;
+ const ready=new Promise(resolve=>resolveReady=resolve);
+ const context={React:{useCallback:fn=>fn,useRef:v=>({current:v})},useEffect:fn=>fn(),canvasRef:{current:{}},hasPainted:{current:false},color:{t:'#000'},label:{label:'Synthetic'},skipFontCheck:false,textureWidth:1,textureHeight:1,scale:[1,1],shouldRotate:false,paintKeycap:()=>{paints++},setOverflowsTexture:()=>{},document:{fonts:{check:()=>loaded,ready,addEventListener:()=>{},removeEventListener:()=>{}}}};
+ vm.runInNewContext(source.slice(start,end),context);assert.equal(paints,0);
+ loaded=true;resolveReady();await ready;await Promise.resolve();assert.equal(paints,1);
 });

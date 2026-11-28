@@ -1,29 +1,31 @@
+mod scheduler;
 mod transport;
-use std::sync::{Arc, Mutex};
+use scheduler::Scheduler;
+use std::sync::Arc;
 use tauri::State;
-use transport::{Device, Transport};
-type Shared = Arc<Mutex<Transport>>;
+use transport::Device;
+type Shared = Arc<Scheduler>;
 
 #[tauri::command]
 async fn hid_list(state: State<'_, Shared>) -> Result<Vec<Device>, String> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || state.lock().map_err(|e| e.to_string())?.list())
+    tauri::async_runtime::spawn_blocking(move || state.list())
         .await
         .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn hid_open(path: String, state: State<'_, Shared>) -> Result<(), String> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        state.lock().map_err(|e| e.to_string())?.open(&path)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || state.open(&path))
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn hid_close(path: String, state: State<'_, Shared>) -> Result<(), String> {
-    state.lock().map_err(|e| e.to_string())?.close(&path);
-    Ok(())
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.close(&path))
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn hid_exchange(
@@ -32,14 +34,21 @@ async fn hid_exchange(
     state: State<'_, Shared>,
 ) -> Result<Vec<Vec<u8>>, String> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        state
-            .lock()
-            .map_err(|e| e.to_string())?
-            .exchange(&path, &data)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || state.exchange(&path, data))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn hid_read_keymap(
+    path: String,
+    offset: u16,
+    size: u16,
+    state: State<'_, Shared>,
+) -> Result<Vec<Vec<u8>>, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.read_keymap(&path, offset, size))
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn save_file(name: String, bytes: Vec<u8>) -> Result<(), String> {
@@ -73,9 +82,7 @@ fn main() {
         }
         return;
     }
-    let state = Arc::new(Mutex::new(
-        Transport::new().expect("HID initialization failed"),
-    ));
+    let state = Arc::new(Scheduler::new().expect("HID initialization failed"));
     tauri::Builder::default()
         .setup(|app| {
             let window = tauri::WebviewWindowBuilder::new(
@@ -101,6 +108,7 @@ fn main() {
             hid_open,
             hid_close,
             hid_exchange,
+            hid_read_keymap,
             save_file,
             diagnostic_report
         ])

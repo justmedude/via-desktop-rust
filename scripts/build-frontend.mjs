@@ -36,6 +36,7 @@ edit("src/utils/device-store.ts", (s) =>
 run("git", ["apply", path.join(root, "scripts/webkit-fonts.patch")]);
 run("git", ["apply", path.join(root, "scripts/desktop-recovery.patch")]);
 run("git", ["apply", path.join(root, "scripts/rendering.patch")]);
+run("git", ["apply", path.join(root, "scripts/batching.patch")]);
 run("npm", ["run", "build:kbs"]);
 fs.copyFileSync(
   path.join(root, "scripts/vite.desktop.config.mjs"),

@@ -151,3 +151,30 @@ produced a burst of frames and settled again. Layer changes were visually
 verified in the initial on-demand build; the final spring-driver build was
 verified for startup and hover behavior. No keyboard mappings were written.
 These are local observations, not a controlled CPU or battery benchmark.
+
+### Local batching and scheduling work
+
+Keymap layers can use a native read path that groups up to eight 28-byte VIA
+requests (224 bytes) per JavaScript/Rust bridge call. USB reports remain sequential;
+request size, address bounds, response length, command, and echoed address/size
+are checked. A failed request stops the batch and closes the affected handle.
+Unsolicited synchronization reports are forwarded; normal batch replies do not
+enter the frontend's single-command reply buffer. The browser transport retains
+its original path when native batching is unavailable.
+
+Discovery uses a separate transport from one FIFO worker per keyboard. A slow
+keyboard therefore does not hold a shared transport mutex across other devices
+or enumeration. Queues are bounded at 32 pending jobs per worker and 16 registered
+sessions; overload reports an error. Enumeration retires disconnected sessions.
+A batch holds its keyboard worker until its at-most-eight requests finish; it
+does not pipeline requests on USB or interleave writes inside a batch.
+
+Synthetic tests compare batched and legacy layer data, partial chunks, and queue
+recovery after failure. A 200-key, two-layer fixture makes four native calls versus
+30 legacy calls for the same 30 USB requests. These are bridge-call counts, not
+measured hardware latency improvements. A local read-only hardware test passed:
+112 bytes read through one batch matched four individual reads, with no keycodes
+printed or persisted. Alice75 GUI loading and layer switching also passed with the new bridge.
+Multiple physical keyboards concurrently remain to be validated. The same check
+found and corrected a 2D label regression from v0.1.1: keycaps now retry their
+first paint when fonts become ready, without repeating a successful first paint.

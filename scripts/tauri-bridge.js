@@ -14,6 +14,26 @@
     async open() { await invoke('hid_open', {path: this.path}); this.opened = true; }
     async close() { await invoke('hid_close', {path: this.path}); this.opened = false; }
     async forget() { await this.close(); }
+    async readKeymap(offset, size) {
+      try {
+        const reports = await invoke('hid_read_keymap', {path:this.path, offset, size});
+        const bytes = [];
+        for (const report of reports) {
+          if (report[0] === 0x16) {
+            const event = new Event('inputreport');
+            Object.assign(event, {device:this, reportId:0, data:new DataView(Uint8Array.from(report).buffer)});
+            this.dispatchEvent(event);
+          } else {
+            bytes.push(...report.slice(4, 4 + report[3]));
+          }
+        }
+        this.opened = true;
+        return bytes;
+      } catch (error) {
+        this.opened = false;
+        throw new Error(String(error));
+      }
+    }
     async sendReport(reportId, data) {
       if (reportId !== 0) throw new Error('VIA requires report ID 0');
       try {

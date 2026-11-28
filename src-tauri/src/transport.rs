@@ -66,6 +66,35 @@ fn exchange_reports(
     Err("Keyboard response timed out; reconnect the keyboard and retry".into())
 }
 
+pub fn validate_read(offset: u16, size: u16) -> Result<(), String> {
+    if size == 0 || size > 224 || u32::from(offset) + u32::from(size) > 65536 {
+        return Err("Keymap read must contain 1–224 bytes within the 16-bit address space".into());
+    }
+    Ok(())
+}
+
+fn read_keymap_reports(
+    offset: u16,
+    size: u16,
+    mut exchange: impl FnMut(&[u8]) -> Result<Vec<Vec<u8>>, String>,
+) -> Result<Vec<Vec<u8>>, String> {
+    validate_read(offset, size)?;
+    let mut reports = Vec::new();
+    for position in (0..usize::from(size)).step_by(28) {
+        let count = (usize::from(size) - position).min(28);
+        let address = offset + position as u16;
+        let mut request = [0u8; 32];
+        request[..4].copy_from_slice(&[0x12, (address >> 8) as u8, address as u8, count as u8]);
+        let replies = exchange(&request)?;
+        let response = replies.last().ok_or("Missing keymap response")?;
+        if response.len() != 32 || response[..4] != request[..4] {
+            return Err("Keymap response does not match requested address and size".into());
+        }
+        reports.extend(replies);
+    }
+    Ok(reports)
+}
+
 pub struct Transport {
     api: HidApi,
     handles: HashMap<String, HidDevice>,
@@ -110,6 +139,18 @@ impl Transport {
         let device = info.open_device(&self.api).map_err(|e| e.to_string())?;
         self.handles.insert(path.into(), device);
         Ok(())
+    }
+    pub fn read_keymap(
+        &mut self,
+        path: &str,
+        offset: u16,
+        size: u16,
+    ) -> Result<Vec<Vec<u8>>, String> {
+        let result = read_keymap_reports(offset, size, |data| self.exchange(path, data));
+        if result.is_err() {
+            self.close(path);
+        }
+        result
     }
     pub fn close(&mut self, path: &str) {
         self.handles.remove(path);
@@ -190,6 +231,54 @@ mod tests {
     }
     fn run(io: &Mock) -> Result<Vec<Vec<u8>>, String> {
         exchange_reports(io, &report(1), Duration::from_millis(30))
+    }
+    #[test]
+    fn batches_keymap_chunks_with_exact_offsets_and_preserves_sync() {
+        let mut requests = Vec::new();
+        let reports = read_keymap_reports(250, 60, |request| {
+            requests.push(request.to_vec());
+            Ok(vec![report(0x16), request.to_vec()])
+        })
+        .unwrap();
+        assert_eq!(
+            requests.iter().map(|r| r[..4].to_vec()).collect::<Vec<_>>(),
+            vec![
+                vec![0x12, 0, 250, 28],
+                vec![0x12, 1, 22, 28],
+                vec![0x12, 1, 50, 4]
+            ]
+        );
+        assert_eq!(reports.len(), 6);
+    }
+    #[test]
+    fn batch_rejects_invalid_ranges_before_io_and_stops_at_bad_echo() {
+        for (offset, size) in [(0, 0), (0, 225), (65535, 2)] {
+            assert!(read_keymap_reports(offset, size, |_| panic!("must not access USB")).is_err());
+        }
+        let mut count = 0;
+        assert!(read_keymap_reports(0, 60, |request| {
+            count += 1;
+            let mut response = request.to_vec();
+            response[2] = 99;
+            Ok(vec![response])
+        })
+        .is_err());
+        assert_eq!(count, 1);
+        assert!(validate_read(65535, 1).is_ok());
+    }
+    #[test]
+    fn batch_stops_after_transport_failure() {
+        let mut count = 0;
+        assert!(read_keymap_reports(0, 224, |request| {
+            count += 1;
+            if count == 2 {
+                Err("disconnected".into())
+            } else {
+                Ok(vec![request.to_vec()])
+            }
+        })
+        .is_err());
+        assert_eq!(count, 2);
     }
     #[test]
     fn invalid_request_never_writes() {

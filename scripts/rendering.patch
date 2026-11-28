@@ -54,7 +54,7 @@ index 2ce80ce..641dfdf 100644
 @@ -44,6 +45,15 @@ import {UpdateUVMaps} from './update-uv-maps';
  useGLTF.preload(cubeySrc, true, true);
  useGLTF.preload(glbSrc, true, true);
- 
+
 +// Spring's shared clock advances in Fiber's global effect. Keep requesting frames
 +// until active springs settle, including their initial zero-delta frame.
 +const SpringFrames = () => {
@@ -68,7 +68,7 @@ index 2ce80ce..641dfdf 100644
    color: string;
    onClick: () => void;
 @@ -79,6 +89,12 @@ const LazyRouter = React.lazy(async () => {
- 
+
  export const NonSuspenseCanvasRouter = () => {
    const [path] = useLocation();
 +  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
@@ -166,7 +166,7 @@ index c9bc051..99158cf 100644
    ]);
 -  useEffect(redraw, [label && label.key, color && color.c, color && color.t]);
 +  useEffect(redraw, [redraw]);
- 
+
    const glow = useSpring({
      config: {duration: 800},
 diff --git a/src/components/two-string/key-group.tsx b/src/components/two-string/key-group.tsx
@@ -202,7 +202,22 @@ index f8ceaf8..923f8fc 100644
      return props.keys.map((k, i) => {
 --- a/src/components/two-string/unit-key/keycap.tsx
 +++ b/src/components/two-string/unit-key/keycap.tsx
-@@ -209,6 +209,7 @@
+@@ -186,6 +186,7 @@
+   // Hold state for hovered and clicked events
+   const [hovered, hover] = useState(false);
+   const canvasRef = useRef<HTMLCanvasElement>(null);
++  const hasPainted = useRef(false);
+
+   const redraw = React.useCallback(() => {
+     if (
+@@ -203,12 +204,14 @@
+         color.t,
+         label,
+       );
++      hasPainted.current = true;
+       setOverflowsTexture(!!doesOverflow);
+     }
+   }, [
      canvasRef.current,
      skipFontCheck,
      textureWidth,
@@ -210,11 +225,19 @@ index f8ceaf8..923f8fc 100644
      label,
      scale[0],
      scale[1],
-@@ -222,7 +223,6 @@
+@@ -221,10 +224,14 @@
+   const redrawRef = React.useRef(redraw);
    redrawRef.current = redraw;
    useEffect(() => {
++    let active = true;
      const handler = () => redrawRef.current();
 -    document.fonts.ready.then(handler);
++    document.fonts.ready.then(() => {
++      if (active && !hasPainted.current) handler();
++    });
      document.fonts.addEventListener('loadingdone', handler);
      return () => {
++      active = false;
        document.fonts.removeEventListener('loadingdone', handler);
+     };
+   }, []);

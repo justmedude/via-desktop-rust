@@ -13,6 +13,7 @@ function setup(failExchange=false){
  const window=new EventTarget();window.__TAURI__={core:{invoke:async(command,args)=>{
    calls.push({command,args});
    if(command==='hid_list') return devices;
+   if(command==='hid_read_keymap'){if(failExchange)throw Error('simulated timeout');return [[0x16,...Array(31).fill(0)],[0x12,0,0,2,0x12,0x34,...Array(26).fill(0)]];}
    if(command==='hid_exchange' && failExchange) throw new Error('simulated timeout');
    if(command==='hid_exchange') return [[1,0,11,...Array(29).fill(0)]];
  }}};
@@ -72,4 +73,11 @@ test('one minute of steady discovery uses 14 visible or 4 hidden scans versus 40
   for(let elapsed=0;elapsed<60000;elapsed+=500)await tick(500);
   assert.equal(calls.filter(c=>c.command==='hid_list').length,expected);
  }
+});
+
+test('batch read dispatches only unsolicited reports and returns data without buffering replies',async()=>{
+ const {hid,calls}=setup();const [device]=await hid.getDevices();const reports=[];device.addEventListener('inputreport',e=>reports.push(e.data.getUint8(0)));
+ assert.deepEqual(Array.from(await device.readKeymap(0,2)),[0x12,0x34]);assert.deepEqual(reports,[0x16]);
+ assert.equal(calls.filter(c=>c.command==='hid_read_keymap').length,1);
+ const failed=setup(true);const [other]=await failed.hid.getDevices();await assert.rejects(()=>other.readKeymap(0,2),/timeout/);assert.equal(other.opened,false);
 });
