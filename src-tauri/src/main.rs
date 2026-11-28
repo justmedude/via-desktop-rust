@@ -78,7 +78,7 @@ fn main() {
     ));
     tauri::Builder::default()
         .setup(|app| {
-            tauri::WebviewWindowBuilder::new(
+            let window = tauri::WebviewWindowBuilder::new(
                 app,
                 "main",
                 tauri::WebviewUrl::App("index.html".into()),
@@ -86,8 +86,13 @@ fn main() {
             .title("VIA Desktop Rust")
             .inner_size(1200.0, 800.0)
             .min_inner_size(1024.0, 768.0)
-            .on_navigation(|url| url.scheme() == "tauri" && url.host_str() == Some("localhost"))
-            .build()?;
+            .on_navigation(|url| url.scheme() == "tauri" && url.host_str() == Some("localhost"));
+            let window = if std::env::args().any(|a| a == "--render-profile") {
+                window.initialization_script(include_str!("../../scripts/render-profile.js"))
+            } else {
+                window
+            };
+            window.build()?;
             Ok(())
         })
         .manage(state)

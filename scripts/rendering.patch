@@ -1,0 +1,220 @@
+diff --git a/src/components/n-links/keyboard/configure.tsx b/src/components/n-links/keyboard/configure.tsx
+index 35df4ab..6c9d3c4 100644
+--- a/src/components/n-links/keyboard/configure.tsx
++++ b/src/components/n-links/keyboard/configure.tsx
+@@ -58,16 +58,16 @@ export const ConfigureKeyboard = (props: {
+   const KeyboardCanvas = getKeyboardCanvas(props.nDimension);
+   return (
+     <>
+-      <KeyboardCanvas
++      {!showKeyPainter && <KeyboardCanvas
+         matrixKeycodes={matrixKeycodes}
+         keys={keys}
+         selectable={!!selectable}
+         definition={definition}
+         containerDimensions={dimensions}
+         mode={DisplayMode.Configure}
+-        shouldHide={showKeyPainter}
+-      />
+-      {showKeyboardCanvas ? (
++        shouldHide={false}
++      />}
++      {showKeyPainter && showKeyboardCanvas ? (
+         <KeyboardCanvas
+           matrixKeycodes={matrixKeycodes}
+           keys={normalizedKeys}
+@@ -78,7 +78,7 @@ export const ConfigureKeyboard = (props: {
+           keyColors={normalizedColors}
+           onKeycapPointerDown={onKeycapPointerDown}
+           onKeycapPointerOver={onKeycapPointerOver}
+-          shouldHide={!showKeyPainter}
++          shouldHide={false}
+         />
+       ) : null}
+     </>
+diff --git a/src/components/three-fiber/canvas-router.tsx b/src/components/three-fiber/canvas-router.tsx
+index 2ce80ce..641dfdf 100644
+--- a/src/components/three-fiber/canvas-router.tsx
++++ b/src/components/three-fiber/canvas-router.tsx
+@@ -8,11 +8,12 @@ import {
+   useGLTF,
+   useProgress,
+ } from '@react-three/drei';
+-import {Canvas} from '@react-three/fiber';
++import {Canvas, useFrame} from '@react-three/fiber';
++import {frameLoop as springFrameLoop} from '@react-spring/shared';
+ import {DefinitionVersionMap, KeyColorType} from '@the-via/reader';
+ import cubeySrc from 'assets/models/cubey.glb';
+ import glbSrc from 'assets/models/keyboard_components.glb';
+-import React, {Suspense, useCallback, useEffect, useMemo, useRef} from 'react';
++import React, {Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+ import {shallowEqual} from 'react-redux';
+ import {
+   getCustomDefinitions,
+@@ -44,6 +45,15 @@ import {UpdateUVMaps} from './update-uv-maps';
+ useGLTF.preload(cubeySrc, true, true);
+ useGLTF.preload(glbSrc, true, true);
+ 
++// Spring's shared clock advances in Fiber's global effect. Keep requesting frames
++// until active springs settle, including their initial zero-delta frame.
++const SpringFrames = () => {
++  useFrame(({invalidate}) => {
++    if (!springFrameLoop.idle) invalidate();
++  });
++  return null;
++};
++
+ const KeyboardBG: React.FC<{
+   color: string;
+   onClick: () => void;
+@@ -79,6 +89,12 @@ const LazyRouter = React.lazy(async () => {
+ 
+ export const NonSuspenseCanvasRouter = () => {
+   const [path] = useLocation();
++  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
++  useEffect(() => {
++    const onVisibility = () => setPageVisible(!document.hidden);
++    document.addEventListener('visibilitychange', onVisibility);
++    return () => document.removeEventListener('visibilitychange', onVisibility);
++  }, []);
+   const body = useRef(document.body);
+   const containerRef = useRef(null);
+   const loadProgress = useAppSelector(getLoadProgress);
+@@ -141,7 +157,11 @@ export const NonSuspenseCanvasRouter = () => {
+         }}
+         ref={containerRef}
+       >
+-        <Canvas flat={true} shadows style={{overflow: 'visible'}}>
++        <Canvas
++          frameloop={!pageVisible || (hideCanvasScene && !showLoader) ? 'never' : showLoader ? 'always' : 'demand'}
++          flat={true} shadows style={{overflow: 'visible'}}
++        >
++          <SpringFrames />
+           <UpdateUVMaps />
+           <Lights />
+           <KeyboardBG
+diff --git a/src/components/three-fiber/key-group.tsx b/src/components/three-fiber/key-group.tsx
+index 6d3f101..b0e259b 100644
+--- a/src/components/three-fiber/key-group.tsx
++++ b/src/components/three-fiber/key-group.tsx
+@@ -51,13 +51,13 @@ export const KeyGroup: React.FC<KeyGroupProps<ThreeEvent<MouseEvent>>> = (
+   const selectedSRGBTheme = useAppSelector(getSelectedSRGBTheme);
+   const macroExpressions = useAppSelector(getExpressions);
+   const skipFontCheck = useSkipFontCheck();
+-  const keyColorPalette = props.keyColors
+-    ? getSRGBArray(props.keyColors)
+-    : selectedSRGBTheme;
++  const keyColorPalette = useMemo(
++    () => props.keyColors ? getSRGBArray(props.keyColors) : selectedSRGBTheme,
++    [props.keyColors, selectedSRGBTheme],
++  );
+   const {basicKeyToByte, byteToKey} = useAppSelector(getBasicKeyToByte);
+   const hostKeyboardLayout = useAppSelector(getHostKeyboardLayout);
+   const keycodeLUT = keymapExtras[hostKeyboardLayout]?.keycodeLUT;
+-  const macros = useAppSelector((state) => state.macros);
+   const {keys, selectedKey: externalSelectedKey} = props;
+   const selectedKeyIndex =
+     externalSelectedKey === undefined ? selectedKey : externalSelectedKey;
+@@ -71,7 +71,7 @@ export const KeyGroup: React.FC<KeyGroupProps<ThreeEvent<MouseEvent>>> = (
+   ]);
+   const labels = useMemo(() => {
+     return getLabels(props, macroExpressions, basicKeyToByte, byteToKey, keycodeLUT);
+-  }, [keys, props.matrixKeycodes, macros, props.definition, keycodeLUT]);
++  }, [keys, props.matrixKeycodes, macroExpressions, basicKeyToByte, byteToKey, props.definition, keycodeLUT]);
+   const {width, height} = calculateKeyboardFrameDimensions(keys);
+   const elems = useMemo(() => {
+     return props.keys.map((k, i) => {
+diff --git a/src/components/three-fiber/unit-key/keycap.tsx b/src/components/three-fiber/unit-key/keycap.tsx
+index c9bc051..99158cf 100644
+--- a/src/components/three-fiber/unit-key/keycap.tsx
++++ b/src/components/three-fiber/unit-key/keycap.tsx
+@@ -1,6 +1,6 @@
+ import {animated, useSpring} from '@react-spring/three';
+ import {Html} from '@react-three/drei';
+-import {ThreeEvent} from '@react-three/fiber';
++import {ThreeEvent, useThree} from '@react-three/fiber';
+ import React, {useEffect, useMemo, useRef, useState} from 'react';
+ import {shallowEqual} from 'react-redux';
+ import {
+@@ -328,6 +328,7 @@ export const Keycap: React.FC<ThreeFiberKeycapProps> = React.memo((props) => {
+   const [overflowsTexture, setOverflowsTexture] = useState(false);
+   // Hold state for hovered and clicked events
+   const [hovered, hover] = useState(false);
++  const invalidate = useThree((state) => state.invalidate);
+   const textureRef = useRef<THREE.CanvasTexture>();
+   const canvasRef = useRef(document.createElement('canvas'));
+   const redraw = React.useCallback(() => {
+@@ -348,18 +349,22 @@ export const Keycap: React.FC<ThreeFiberKeycapProps> = React.memo((props) => {
+         setOverflowsTexture(!!doesOverflow);
+       }
+       textureRef.current!.needsUpdate = true;
++      invalidate();
+     }
+   }, [
+     canvasRef.current,
+     textureWidth,
+-    label && label.key,
++    textureHeight,
++    textureOffsetX,
++    label,
++    invalidate,
+     scale[0],
+     scale[1],
+     color && color.t,
+     color && color.c,
+     shouldRotate,
+   ]);
+-  useEffect(redraw, [label && label.key, color && color.c, color && color.t]);
++  useEffect(redraw, [redraw]);
+ 
+   const glow = useSpring({
+     config: {duration: 800},
+diff --git a/src/components/two-string/key-group.tsx b/src/components/two-string/key-group.tsx
+index f8ceaf8..923f8fc 100644
+--- a/src/components/two-string/key-group.tsx
++++ b/src/components/two-string/key-group.tsx
+@@ -52,13 +52,13 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
+   const selectedTheme = useAppSelector(getSelectedTheme);
+   const macroExpressions = useAppSelector(getExpressions);
+   const skipFontCheck = useSkipFontCheck();
+-  const keyColorPalette = props.keyColors
+-    ? getRGBArray(props.keyColors)
+-    : selectedTheme;
++  const keyColorPalette = useMemo(
++    () => props.keyColors ? getRGBArray(props.keyColors) : selectedTheme,
++    [props.keyColors, selectedTheme],
++  );
+   const {basicKeyToByte, byteToKey} = useAppSelector(getBasicKeyToByte);
+   const hostKeyboardLayout = useAppSelector(getHostKeyboardLayout);
+   const keycodeLUT = keymapExtras[hostKeyboardLayout]?.keycodeLUT;
+-  const macros = useAppSelector((state) => state.macros);
+   const {keys, selectedKey: externalSelectedKey} = props;
+   const selectedKeyIndex =
+     externalSelectedKey === undefined ? selectedKey : externalSelectedKey;
+@@ -72,7 +72,7 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
+   ]);
+   const labels = useMemo(() => {
+     return getLabels(props, macroExpressions, basicKeyToByte, byteToKey, keycodeLUT);
+-  }, [keys, props.matrixKeycodes, macros, props.definition, keycodeLUT]);
++  }, [keys, props.matrixKeycodes, macroExpressions, basicKeyToByte, byteToKey, props.definition, keycodeLUT]);
+   const {width, height} = calculateKeyboardFrameDimensions(keys);
+   const elems = useMemo(() => {
+     return props.keys.map((k, i) => {
+--- a/src/components/two-string/unit-key/keycap.tsx
++++ b/src/components/two-string/unit-key/keycap.tsx
+@@ -209,6 +209,7 @@
+     canvasRef.current,
+     skipFontCheck,
+     textureWidth,
++    textureHeight,
+     label,
+     scale[0],
+     scale[1],
+@@ -222,7 +223,6 @@
+   redrawRef.current = redraw;
+   useEffect(() => {
+     const handler = () => redrawRef.current();
+-    document.fonts.ready.then(handler);
+     document.fonts.addEventListener('loadingdone', handler);
+     return () => {
+       document.fonts.removeEventListener('loadingdone', handler);

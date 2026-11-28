@@ -119,3 +119,35 @@ Manual validation of this local build on Alice75: the V3-in-V2 import warning
 appeared correctly, and importing the vendor definition after starting with no
 stored definition restored the live four-layer configuration without restarting.
 No keymap or macro writes were made during that check.
+
+### Rendering optimization
+
+Configure now mounts only the active keyboard canvas instead of mounting both
+the keymap and key-painter canvases and hiding one with opacity. This removes
+the hidden canvas's keycap mounts, drawing effects, and font listeners when
+painter colors are available. A regression test checks both rendering modes,
+painter switching, and current layer data. CPU and memory improvements have not
+yet been measured. The 3D frame loop now pauses when the page is hidden or
+on non-keyboard routes, and resumes when visible. Visible keyboard scenes render on demand; the loading scene retains continuous
+rendering. Animated properties schedule frames through React Three Fiber, and
+keycap texture updates explicitly request a frame. Key-color conversions are memoized,
+and label memoization now tracks the keycode dictionaries it reads.
+
+For local rendering measurements, launch the executable with `--render-profile`.
+Every five seconds it prints aggregate canvas, label-paint, and animation-callback
+counts to stderr. It collects no labels, keycodes, macros, or device identifiers.
+The counters are disabled during ordinary launches. They measure drawing work,
+not React render counts or GPU frame time.
+
+A local Alice75 check with aggregate counters observed roughly 298–299 animation
+callbacks per five seconds in the continuous 3D keyboard view, then zero across
+multiple five-second samples on Settings. Hidden-window samples also reached
+zero. These observations measure scheduled callbacks, not CPU percentage or
+battery consumption. The 2D idle view already had zero animation callbacks.
+
+With the on-demand renderer and spring frame driver, the visible 3D scene
+reached zero callbacks in consecutive five-second idle samples. Hover animation
+produced a burst of frames and settled again. Layer changes were visually
+verified in the initial on-demand build; the final spring-driver build was
+verified for startup and hover behavior. No keyboard mappings were written.
+These are local observations, not a controlled CPU or battery benchmark.
