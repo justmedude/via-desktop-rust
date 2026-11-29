@@ -27,3 +27,7 @@ exact frontend source, patches, and build scripts.
 
 The keyboard app icon in assets/icon.svg is original to this project and is
 distributed under the same GPLv3 license; PNG/ICNS files are generated from it.
+
+Modifications dated 2026-11-29: default to the 2D-only frontend, remove Three.js
+color runtime, narrow legend redraw dependencies, validate layout imports before
+writes, and add synthetic import/export tests and macOS CI.

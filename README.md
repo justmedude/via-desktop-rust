@@ -199,3 +199,68 @@ sums include WebKit helpers and can double-count shared pages. Observed ranges
 overlap: this test demonstrates 85.7% fewer keymap bridge calls, not a meaningful
 startup, load-time, CPU, or memory improvement on this board. Multi-board hardware
 latency was not measured.
+
+### 2D-only desktop build
+
+The default since v0.1.3 is 2D-only. Build with `npm run build:frontend`, followed by
+`npm run tauri:build`. This forces 2D even if a 3D preference is stored, removes
+the renderer selector, and keeps the key tester independent of model loading.
+Slider controls and VIA V2/V3 definitions remain supported. The build rejects
+3D scene modules, React Three, WebGL renderers, GLTF/Draco loaders, and GLB models
+in the output. Three.js color utilities are replaced with the existing direct
+RGB-to-hex conversion, verified against all 65,536 hue/saturation pairs. No
+Three.js runtime modules are allowed in the 2D bundle. Keycap legends repaint
+when labels, text colors, texture sizes, or fonts change; background colors
+and CSS scaling alone do not repaint the legend canvas.
+
+To build the optional full renderer variant, run
+`VIA_2D_ONLY=0 npm run build:frontend`, then rebuild the app.
+The comparisons below describe the tested 2D candidate before release packaging.
+
+A local Apple M4 pilot (three alternating measured launches per build, Alice75,
+macOS 27.2.1) found median startup of 1.111 s for v0.1.2 displaying 2D versus
+0.999 s for this variant, about 10% shorter. Main JavaScript shrank from
+2,797,307 to 1,621,659 bytes (42%); the app bundle shrank 9.5%. Hidden-app CPU
+remained low (0.185% versus 0.233% of one core), and RSS ranges overlapped
+substantially: neither establishes a CPU or RAM improvement. Keymap reads
+remained 74–75 ms with four bridge calls and 28 USB requests. These are small
+local measurements, not a general performance guarantee. Validation passed
+25 JavaScript tests, 15 Rust unit tests, one read-only hardware comparison,
+TypeScript, bundle/signature checks, and GUI/export checks before benchmarking.
+
+The subsequent color cleanup reduced the uninstrumented entry JavaScript from
+1,621,601 to 1,606,363 bytes including the redraw change (15,238 bytes, 0.94%).
+A deterministic execution of the actual keycap hook reduced paint calls from
+12 to 10 across the tested update sequence, eliminating the background-only
+and scale-only paints. Label object changes still trigger painting. This verifies avoided work,
+not an end-to-end startup, CPU, or frame-rate improvement.
+
+### Automated tests
+
+Tests live in `tests/` and alongside the Rust modules. They use synthetic boards,
+keymaps, macros, and encoder values; never add personal keyboard exports as
+fixtures. The JavaScript import/export tests execute the patched upstream
+handlers with simulated file I/O and USB write boundaries. They cover V2/V3
+source and converted definitions, invalid JSON/schema, all-or-nothing batch
+imports, read failures/retry, layout round trips, mismatched boards/layers/macros,
+and malformed or unknown keycodes rejected before writes.
+
+Build the frontend before running `npm test`; otherwise frontend-dependent tests
+may skip. For the strict CI gate, run:
+
+```sh
+VIA_2D_ONLY=1 npm run build:frontend
+npm run test:ci
+node .frontend/node_modules/typescript/bin/tsc --noEmit -p .frontend/tsconfig.json
+npm run prepare:tauri
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+```
+
+The GitHub Actions workflow builds and typechecks both renderer variants, runs
+their JavaScript tests, and runs Rust unit tests on macOS. The 2D gate fails on
+any skipped JavaScript test. The ignored physical keyboard comparison is never
+run automatically. These checks do not replace real WebKit rendering tests or
+manual keyboard testing; the handler tests mock the browser and hardware edges.
+
+Changes to `main` go through pull requests with passing CI. Direct pushes, force
+pushes, and branch deletion are blocked, including for administrators.

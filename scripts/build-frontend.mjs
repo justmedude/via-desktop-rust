@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const checkout = path.join(root, ".frontend");
+// The desktop release uses 2D; set VIA_2D_ONLY=0 for the full renderer build.
+process.env.VIA_2D_ONLY ??= "1";
 const revision = "75a7275fd4e13b20f6d646583c5b6cbac8a9e92d";
 const run = (cmd, args, cwd = checkout) =>
   execFileSync(cmd, args, { cwd, stdio: "inherit" });
@@ -37,6 +39,12 @@ run("git", ["apply", path.join(root, "scripts/webkit-fonts.patch")]);
 run("git", ["apply", path.join(root, "scripts/desktop-recovery.patch")]);
 run("git", ["apply", path.join(root, "scripts/rendering.patch")]);
 run("git", ["apply", path.join(root, "scripts/batching.patch")]);
+run("git", ["apply", path.join(root, "scripts/layout-validation.patch")]);
+if (process.env.VIA_2D_ONLY === "1") {
+  run("git", ["apply", path.join(root, "scripts/2d-only.patch")]);
+  run("git", ["apply", path.join(root, "scripts/2d-colors.patch")]);
+  run("git", ["apply", path.join(root, "scripts/2d-redraw.patch")]);
+}
 run("npm", ["run", "build:kbs"]);
 fs.copyFileSync(
   path.join(root, "scripts/vite.desktop.config.mjs"),
