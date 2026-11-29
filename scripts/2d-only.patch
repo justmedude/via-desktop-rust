@@ -151,7 +151,7 @@
    return (
      <Pane>
        <Grid style={{overflow: 'hidden'}}>
-@@ -204,18 +186,7 @@
+@@ -204,17 +186,6 @@
                  />
                </Detail>
              </ControlRow>

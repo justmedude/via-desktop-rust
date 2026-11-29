@@ -1,0 +1,75 @@
+--- a/src/components/two-string/key-group.tsx
++++ b/src/components/two-string/key-group.tsx
+@@ -6,7 +6,7 @@
+ import {getHostKeyboardLayout, getSelectedTheme} from 'src/store/settingsSlice';
+ import {keymapExtras} from 'src/utils/keymap-extras';
+ import {KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
+-import {getRGB} from 'src/utils/color-math';
++import {getHex} from 'src/utils/color-math';
+ import {
+   calculateKeyboardFrameDimensions,
+   CSSVarObject,
+@@ -14,7 +14,6 @@
+ } from 'src/utils/keyboard-rendering';
+ import {useSkipFontCheck} from 'src/utils/use-skip-font-check';
+ import styled from 'styled-components';
+-import {Color} from 'three';
+ import {
+   getKeycapSharedProps,
+   getKeysKeys,
+@@ -36,11 +35,10 @@
+ ];
+ const getRGBArray = (keyColors: number[][]) => {
+   return keyColors.map(([hue, sat]) => {
+-    const rgbStr = getRGB({
++    const srgbStr = getHex({
+       hue: Math.round((255 * hue) / 360),
+       sat: Math.round(255 * sat),
+     });
+-    const srgbStr = `#${new Color(rgbStr).getHexString()}`;
+     const keyColor = {c: srgbStr, t: srgbStr};
+     return keyColor;
+   });
+--- a/src/store/settingsSlice.ts
++++ b/src/store/settingsSlice.ts
+@@ -8,7 +8,6 @@
+ import {getSettings, setSettings} from '../utils/device-store';
+ import type {RootState} from '.';
+ import {THEMES} from 'src/utils/themes';
+-import {makeSRGBTheme} from 'src/utils/keyboard-rendering';
+ import {updateCSSVariables} from 'src/utils/color-math';
+ import {DefinitionVersion} from '@the-via/reader';
+
+@@ -179,7 +178,7 @@
+ export const getSelectedSRGBTheme = createSelector(
+   getSelectedTheme,
+   (selectedTheme) => {
+-    return makeSRGBTheme(selectedTheme);
++    return selectedTheme;
+   },
+ );
+
+--- a/src/utils/keyboard-rendering.ts
++++ b/src/utils/keyboard-rendering.ts
+@@ -7,7 +7,6 @@
+   VIAKey,
+ } from '@the-via/reader';
+ import partition from 'lodash.partition';
+-import {Color} from 'three';
+ import {getThemeFromStore} from './device-store';
+ import {
+   getLabelForByte,
+@@ -298,13 +297,6 @@
+     : keys.indexOf(sortedKeys[(sortedIndex + 1) % sortedKeys.length]);
+ };
+
+-export const makeSRGBTheme = (theme: ThemeDefinition) =>
+-  Object.entries(theme).reduce((p, [key, colorPair]) => {
+-    const c = `#${new Color(colorPair.c).convertSRGBToLinear().getHexString()}`;
+-    const t = `#${new Color(colorPair.t).convertSRGBToLinear().getHexString()}`;
+-    return {...p, [key]: {c, t}};
+-  }, {}) as ReturnType<typeof getThemeFromStore>;
+-
+ export const calculateKeyboardFrameDimensions = (keys: Partial<Result>[]) => {
+   const boundingBoxes = keys.map(getBoundingBox as any) as any[];
+   const minX = Math.min(...boundingBoxes.map((b) => b.xStart));

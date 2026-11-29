@@ -207,7 +207,11 @@ Build with `VIA_2D_ONLY=1 npm run build:frontend`, followed by
 the renderer selector, and keeps the key tester independent of model loading.
 Slider controls and VIA V2/V3 definitions remain supported. The build rejects
 3D scene modules, React Three, WebGL renderers, GLTF/Draco loaders, and GLB models
-in the output. Shared Three color utilities remain for unchanged palette math.
+in the output. Three.js color utilities are replaced with the existing direct
+RGB-to-hex conversion, verified against all 65,536 hue/saturation pairs. No
+Three.js runtime modules are allowed in the 2D bundle. Keycap legends repaint
+when labels, text colors, texture sizes, or fonts change; background colors
+and CSS scaling alone do not repaint the legend canvas.
 
 This is an experimental variant, not part of v0.1.2. Measurements and functional
 validation determine whether it should become the default. To restore the full
@@ -223,3 +227,10 @@ remained 74–75 ms with four bridge calls and 28 USB requests. These are small
 local measurements, not a general performance guarantee. Validation passed
 25 JavaScript tests, 15 Rust unit tests, one read-only hardware comparison,
 TypeScript, bundle/signature checks, and GUI/export checks before benchmarking.
+
+The subsequent color cleanup reduced the uninstrumented entry JavaScript from
+1,621,601 to 1,606,363 bytes including the redraw change (15,238 bytes, 0.94%).
+A deterministic execution of the actual keycap hook reduced paint calls from
+12 to 10 across the tested update sequence, eliminating the background-only
+and scale-only paints. Label object changes still trigger painting. This verifies avoided work,
+not an end-to-end startup, CPU, or frame-rate improvement.

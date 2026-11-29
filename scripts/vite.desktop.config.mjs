@@ -7,7 +7,7 @@ export default defineConfig({
     ...(process.env.VIA_2D_ONLY === "1" ? [{
       name: "verify-2d-only",
       generateBundle(_, bundle) {
-        const forbidden = /(?:components\/three-fiber\/|node_modules\/@react-three\/|node_modules\/@react-spring\/three\/|three\/src\/renderers\/|three\/examples\/jsm\/loaders\/(?:GLTF|DRACO)Loader)/;
+        const forbidden = /(?:components\/three-fiber\/|node_modules\/@react-three\/|node_modules\/@react-spring\/three\/|node_modules\/three\/|three\/examples\/jsm\/loaders\/(?:GLTF|DRACO)Loader)/;
         for (const chunk of Object.values(bundle)) {
           if (chunk.type === "chunk") for (const [id, info] of Object.entries(chunk.modules)) {
             if (info.renderedLength && forbidden.test(id)) this.error("3D runtime retained in 2D build: " + id);

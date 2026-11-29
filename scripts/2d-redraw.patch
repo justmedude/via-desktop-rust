@@ -1,0 +1,18 @@
+--- a/src/components/two-string/unit-key/keycap.tsx
++++ b/src/components/two-string/unit-key/keycap.tsx
+@@ -208,15 +208,10 @@
+       setOverflowsTexture(!!doesOverflow);
+     }
+   }, [
+-    canvasRef.current,
+     skipFontCheck,
+     textureWidth,
+     textureHeight,
+     label,
+-    scale[0],
+-    scale[1],
+     color && color.t,
+-    color && color.c,
+-    shouldRotate,
+   ]);
+   useEffect(redraw, [redraw]);
