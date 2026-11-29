@@ -1,0 +1,76 @@
+--- a/src/components/panes/configure-panes/save-load.tsx
++++ b/src/components/panes/configure-panes/save-load.tsx
+@@ -35,7 +35,17 @@
+ };
+
+ const isViaSaveFile = (obj: any): obj is ViaSaveFile =>
+-  obj && obj.name && obj.layers && obj.vendorProductId;
++  !!obj && typeof obj.name === 'string' &&
++  Number.isInteger(obj.vendorProductId) &&
++  Array.isArray(obj.layers) && obj.layers.length > 0 &&
++  obj.layers.every((layer: unknown) => Array.isArray(layer) &&
++    layer.every((key: unknown) => typeof key === 'string')) &&
++  (obj.macros === undefined || (Array.isArray(obj.macros) &&
++    obj.macros.every((macro: unknown) => typeof macro === 'string'))) &&
++  (obj.encoders === undefined || (Array.isArray(obj.encoders) &&
++    obj.encoders.every((encoder: unknown) => Array.isArray(encoder) &&
++      encoder.every((pair: unknown) => Array.isArray(pair) && pair.length === 2 &&
++        pair.every((key: unknown) => typeof key === 'string')))));
+
+ const SaveLoadPane = styled(CenterPane)`
+   height: 100%;
+@@ -166,7 +176,13 @@
+     reader.onerror = () => setErrorMessage(t('Failed to read file.'));
+
+     reader.onload = async () => {
+-      const saveFile = JSON.parse((reader as any).result.toString());
++      let saveFile: unknown;
++      try {
++        saveFile = JSON.parse((reader as any).result.toString());
++      } catch {
++        setErrorMessage(t('Could not load file: invalid data.'));
++        return;
++      }
+       if (!isViaSaveFile(saveFile)) {
+         setErrorMessage(t('Could not load file: invalid data.'));
+         return;
+@@ -183,6 +199,7 @@
+       }
+
+       if (
++        saveFile.layers.length !== rawLayers.length ||
+         saveFile.layers.findIndex(
+           (layer, idx) => layer.length !== rawLayers[idx].keymap.length,
+         ) > -1
+@@ -195,6 +212,19 @@
+         return;
+       }
+
++      let keymap: number[][];
++      try {
++        keymap = saveFile.layers.map((layer) => layer.map((key) =>
++          getByteForCode(`${deprecatedKeycodes[key] ?? key}`, basicKeyToByte)));
++        // Validate encoder keycodes before any macro or keymap writes.
++        saveFile.encoders?.forEach((encoder) => encoder.forEach((pair) =>
++          pair.forEach((key) => getByteForCode(
++            `${deprecatedKeycodes[key] ?? key}`, basicKeyToByte))));
++      } catch {
++        setErrorMessage(t('Could not load file: invalid data.'));
++        return;
++      }
++
+       if (macros.isFeatureSupported && saveFile.macros) {
+         if (saveFile.macros.length !== expressions.length) {
+           setErrorMessage(
+@@ -206,11 +236,6 @@
+         dispatch(saveMacros(selectedDevice, saveFile.macros));
+       }
+
+-      const keymap: number[][] = saveFile.layers.map((layer) =>
+-        layer.map((key) =>
+-          getByteForCode(`${deprecatedKeycodes[key] ?? key}`, basicKeyToByte),
+-        ),
+-      );
+
+       // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+       await dispatch(saveRawKeymapToDevice(keymap, selectedDevice));

@@ -13,7 +13,8 @@
     "build:frontend": "node scripts/build-frontend.mjs",
     "prepare:tauri": "node scripts/prepare-tauri.mjs",
     "tauri:build": "npm run prepare:tauri && tauri build --bundles app",
-    "tauri:probe": "src-tauri/target/release/via-rust --probe"
+    "tauri:probe": "src-tauri/target/release/via-rust --probe",
+    "test:ci": "node scripts/test-ci.mjs"
   },
   "dependencies": {
     "@fontsource/fira-sans": "5.3.0",

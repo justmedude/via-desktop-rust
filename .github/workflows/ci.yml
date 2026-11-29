@@ -1,0 +1,44 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: macOS / 2D-only=${{ matrix.two_d }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        two_d: ['0', '1']
+    env:
+      VIA_2D_ONLY: ${{ matrix.two_d }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install desktop dependencies
+        run: npm ci --ignore-scripts
+      - name: Build pinned upstream frontend and check bundle
+        run: npm run build:frontend
+      - name: Typecheck patched frontend
+        run: node .frontend/node_modules/typescript/bin/tsc --noEmit -p .frontend/tsconfig.json
+      - name: Test full renderer build
+        if: matrix.two_d == '0'
+        run: npm test
+      - name: Test 2D build without skipped tests
+        if: matrix.two_d == '1'
+        run: npm run test:ci
+      - name: Prepare embedded desktop assets
+        if: matrix.two_d == '1'
+        run: npm run prepare:tauri
+      - name: Rust unit tests (hardware test remains opt-in)
+        if: matrix.two_d == '1'
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml

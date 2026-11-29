@@ -234,3 +234,30 @@ A deterministic execution of the actual keycap hook reduced paint calls from
 12 to 10 across the tested update sequence, eliminating the background-only
 and scale-only paints. Label object changes still trigger painting. This verifies avoided work,
 not an end-to-end startup, CPU, or frame-rate improvement.
+
+### Automated tests
+
+Tests live in `tests/` and alongside the Rust modules. They use synthetic boards,
+keymaps, macros, and encoder values; never add personal keyboard exports as
+fixtures. The JavaScript import/export tests execute the patched upstream
+handlers with simulated file I/O and USB write boundaries. They cover V2/V3
+source and converted definitions, invalid JSON/schema, all-or-nothing batch
+imports, read failures/retry, layout round trips, mismatched boards/layers/macros,
+and malformed or unknown keycodes rejected before writes.
+
+Build the frontend before running `npm test`; otherwise frontend-dependent tests
+may skip. For the strict CI gate, run:
+
+```sh
+VIA_2D_ONLY=1 npm run build:frontend
+npm run test:ci
+node .frontend/node_modules/typescript/bin/tsc --noEmit -p .frontend/tsconfig.json
+npm run prepare:tauri
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+```
+
+The GitHub Actions workflow builds and typechecks both renderer variants, runs
+their JavaScript tests, and runs Rust unit tests on macOS. The 2D gate fails on
+any skipped JavaScript test. The ignored physical keyboard comparison is never
+run automatically. These checks do not replace real WebKit rendering tests or
+manual keyboard testing; the handler tests mock the browser and hardware edges.
