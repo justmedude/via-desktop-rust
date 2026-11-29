@@ -1,0 +1,172 @@
+--- a/src/Routes.tsx
++++ b/src/Routes.tsx
+@@ -3,7 +3,6 @@
+ import PANES from './utils/pane-config';
+ import {Home} from './components/Home';
+ import {createGlobalStyle} from 'styled-components';
+-import {CanvasRouter as CanvasRouter3D} from './components/three-fiber/canvas-router';
+ import {CanvasRouter as CanvasRouter2D} from './components/two-string/canvas-router';
+ import {TestContext} from './components/panes/test';
+ import {useMemo, useState} from 'react';
+@@ -29,7 +28,6 @@
+ export default () => {
+   const hasHIDSupport = 'hid' in navigator || OVERRIDE_HID_CHECK;
+
+-  const renderMode = useAppSelector(getRenderMode);
+   const showConsoleTab = useAppSelector(getShowConsoleTab);
+   const [location] = useLocation();
+   const RouteComponents = useMemo(
+@@ -42,7 +40,7 @@
+     [],
+   );
+
+-  const CanvasRouter = renderMode === '2D' ? CanvasRouter2D : CanvasRouter3D;
++  const CanvasRouter = CanvasRouter2D;
+   const testContextState = useState({clearTestKeys: () => {}});
+   return (
+     <>
+--- a/src/components/n-links/keyboard/configure.tsx
++++ b/src/components/n-links/keyboard/configure.tsx
+@@ -12,11 +12,10 @@
+ import {getShowKeyPainter} from 'src/store/menusSlice';
+ import {DisplayMode, NDimension} from 'src/types/keyboard-rendering';
+ import {useColorPainter} from 'src/utils/use-color-painter';
+-import {KeyboardCanvas as FiberKeyboardCanvas} from '../../three-fiber/keyboard-canvas';
+ import {KeyboardCanvas as StringKeyboardCanvas} from '../../two-string/keyboard-canvas';
+
+ export const getKeyboardCanvas = (dimension: '2D' | '3D') =>
+-  dimension === '2D' ? StringKeyboardCanvas : FiberKeyboardCanvas;
++  StringKeyboardCanvas;
+
+ const EMPTY_KEYMAP: number[] = [];
+
+--- a/src/components/panes/test.tsx
++++ b/src/components/panes/test.tsx
+@@ -32,7 +32,6 @@
+ import {MenuTooltip} from '../inputs/tooltip';
+ import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
+ import {faCircleQuestion} from '@fortawesome/free-solid-svg-icons';
+-import {useProgress} from '@react-three/drei';
+ import {AccentSelect} from '../inputs/accent-select';
+ import {AccentRange} from '../inputs/accent-range';
+ import {TestKeyboardSoundsMode} from '../void/test-keyboard-sounds';
+@@ -69,7 +68,6 @@
+   );
+
+   const [testContextObj] = useContext(TestContext);
+-  const {progress} = useProgress();
+
+   const hasTestMatrixDevice =
+     selectedDevice && selectedDefinition && keyDefinitions;
+@@ -124,7 +122,7 @@
+     (opt) => opt.value === testKeyboardSoundsSettings.mode,
+   );
+
+-  return progress !== 100 ? null : (
++  return (
+     <TestPane>
+       <Grid>
+         <MenuCell style={{pointerEvents: 'all'}}>
+--- a/src/store/settingsSlice.ts
++++ b/src/store/settingsSlice.ts
+@@ -10,7 +10,6 @@
+ import {THEMES} from 'src/utils/themes';
+ import {makeSRGBTheme} from 'src/utils/keyboard-rendering';
+ import {updateCSSVariables} from 'src/utils/color-math';
+-import {webGLIsAvailable} from 'src/utils/test-webgl';
+ import {DefinitionVersion} from '@the-via/reader';
+
+ // TODO: why are these settings mixed? Is it because we only want some of them cached? SHould we rename to "CachedSettings"?
+@@ -154,7 +153,7 @@
+ export const getDisableFastRemap = (state: RootState) =>
+   state.settings.disableFastRemap;
+ export const getShowSliderValuesMode = (state: RootState) =>
+-  webGLIsAvailable ? state.settings.ShowSliderValuesMode : 'Slider Only';
++  state.settings.ShowSliderValuesMode;
+ export const getShowDesignTab = (state: RootState) =>
+   state.settings.showDesignTab;
+ export const getShowConsoleTab = (state: RootState) =>
+@@ -170,7 +169,7 @@
+ export const getTestKeyboardSoundsSettings = (state: RootState) =>
+   state.settings.testKeyboardSoundsSettings;
+ export const getRenderMode = (state: RootState) =>
+-  webGLIsAvailable ? state.settings.renderMode : '2D';
++  '2D' as const;
+ export const getThemeMode = (state: RootState) => state.settings.themeMode;
+ export const getThemeName = (state: RootState) => state.settings.themeName;
+ export const getSelectedTheme = createSelector(getThemeName, (themeName) => {
+--- a/src/components/panes/settings.tsx
++++ b/src/components/panes/settings.tsx
+@@ -40,7 +40,6 @@
+ import {faToolbox} from '@fortawesome/free-solid-svg-icons';
+ import {getSelectedConnectedDevice} from 'src/store/devicesSlice';
+ import {ErrorMessage} from '../styled';
+-import {webGLIsAvailable} from 'src/utils/test-webgl';
+ import {useTranslation} from 'react-i18next';
+ import {MessageDialog} from '../inputs/message-dialog';
+
+@@ -73,7 +72,6 @@
+   const ShowSliderValuesMode = useAppSelector(getShowSliderValuesMode);
+   const themeMode = useAppSelector(getThemeMode);
+   const themeName = useAppSelector(getThemeName);
+-  const renderMode = useAppSelector(getRenderMode);
+   const selectedDevice = useAppSelector(getSelectedConnectedDevice);
+
+   const [showDiagnostics, setShowDiagnostics] = useState(false);
+@@ -94,8 +92,7 @@
+     (opt) => opt.value === themeName,
+   );
+
+-  const ShowSliderModeOptions = webGLIsAvailable
+-    ? [
++  const ShowSliderModeOptions = [
+         {
+           label: t('Slider Only'),
+           value: 'Slider Only',
+@@ -109,26 +106,11 @@
+           value: 'Slider & Input Field',
+         },
+       ]
+-    : [{label: t('Slider Only'), value: 'Slider Only'}];
++;
+   const showSliderModeDefaultValue = ShowSliderModeOptions.find(
+     (opt) => opt.value === ShowSliderValuesMode,
+   );
+
+-  const renderModeOptions = webGLIsAvailable
+-    ? [
+-        {
+-          label: t('2D'),
+-          value: '2D',
+-        },
+-        {
+-          label: t('3D'),
+-          value: '3D',
+-        },
+-      ]
+-    : [{label: t('2D'), value: '2D'}];
+-  const renderModeDefaultValue = renderModeOptions.find(
+-    (opt) => opt.value === renderMode,
+-  );
+   return (
+     <Pane>
+       <Grid style={{overflow: 'hidden'}}>
+@@ -204,18 +186,7 @@
+                 />
+               </Detail>
+             </ControlRow>
+-            <ControlRow>
+-              <Label>{t('Render Mode')}</Label>
+-              <Detail>
+-                <AccentSelect
+-                  defaultValue={renderModeDefaultValue}
+-                  options={renderModeOptions}
+-                  onChange={(option: any) => {
+-                    option && dispatch(updateRenderMode(option.value));
+-                  }}
+-                />
+-              </Detail>
+-            </ControlRow>
++
+             <ControlRow>
+               <Label>{t('Show Diagnostic Information')}</Label>

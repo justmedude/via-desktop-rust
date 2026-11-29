@@ -199,3 +199,27 @@ sums include WebKit helpers and can double-count shared pages. Observed ranges
 overlap: this test demonstrates 85.7% fewer keymap bridge calls, not a meaningful
 startup, load-time, CPU, or memory improvement on this board. Multi-board hardware
 latency was not measured.
+
+### Experimental 2D-only build
+
+Build with `VIA_2D_ONLY=1 npm run build:frontend`, followed by
+`npm run tauri:build`. This forces 2D even if a 3D preference is stored, removes
+the renderer selector, and keeps the key tester independent of model loading.
+Slider controls and VIA V2/V3 definitions remain supported. The build rejects
+3D scene modules, React Three, WebGL renderers, GLTF/Draco loaders, and GLB models
+in the output. Shared Three color utilities remain for unchanged palette math.
+
+This is an experimental variant, not part of v0.1.2. Measurements and functional
+validation determine whether it should become the default. To restore the full
+renderer build, run `npm run build:frontend` without the flag, then rebuild the app.
+
+A local Apple M4 pilot (three alternating measured launches per build, Alice75,
+macOS 27.2.1) found median startup of 1.111 s for v0.1.2 displaying 2D versus
+0.999 s for this variant, about 10% shorter. Main JavaScript shrank from
+2,797,307 to 1,621,659 bytes (42%); the app bundle shrank 9.5%. Hidden-app CPU
+remained low (0.185% versus 0.233% of one core), and RSS ranges overlapped
+substantially: neither establishes a CPU or RAM improvement. Keymap reads
+remained 74–75 ms with four bridge calls and 28 USB requests. These are small
+local measurements, not a general performance guarantee. Validation passed
+25 JavaScript tests, 15 Rust unit tests, one read-only hardware comparison,
+TypeScript, bundle/signature checks, and GUI/export checks before benchmarking.
