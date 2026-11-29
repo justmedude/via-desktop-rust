@@ -1,0 +1,290 @@
+{
+  "measured_on": "2026-11-28",
+  "machine": {
+    "cpu": "Apple M4",
+    "ram_gib": 16,
+    "os": "macOS 27.2.1",
+    "keyboard": "Alice75 over USB",
+    "power": "AC"
+  },
+  "protocol": {
+    "variants": "v0.1.2 full renderer versus 2D-only candidate; both display 2D",
+    "measured_runs_per_variant": 3,
+    "excluded_successful_warmups_per_variant": 1,
+    "order": "alternating pairs",
+    "startup": "launch to full keymap, fonts ready, then two animation frames; window visible",
+    "resource_sampling": "explicitly hide app; verify document.hidden; settle 10 seconds; sample about 20 seconds",
+    "cpu_unit": "percent of one core, app plus newly created WebKit helpers",
+    "rss_unit": "MiB, summed process RSS; may double-count shared pages"
+  },
+  "summary": {
+    "metrics": {
+      "control": {
+        "startup_s": {
+          "median": 1.111307208,
+          "min": 1.095136583,
+          "max": 1.126208416
+        },
+        "keymapReadSpanMs": {
+          "median": 74,
+          "min": 74,
+          "max": 78
+        },
+        "idle_cpu_percent_one_core": {
+          "median": 0.18508793868829668,
+          "min": 0.18500171301665527,
+          "max": 0.2298588746959975
+        },
+        "rss_mib": {
+          "median": 395.40625,
+          "min": 173.65625,
+          "max": 566.9375
+        }
+      },
+      "twoD": {
+        "startup_s": {
+          "median": 0.9988430829999999,
+          "min": 0.9512728329999999,
+          "max": 1.0876739590000002
+        },
+        "keymapReadSpanMs": {
+          "median": 75,
+          "min": 72,
+          "max": 75
+        },
+        "idle_cpu_percent_one_core": {
+          "median": 0.23286743894125536,
+          "min": 0.13928690175231756,
+          "max": 0.4177163748630604
+        },
+        "rss_mib": {
+          "median": 390.078125,
+          "min": 302.25,
+          "max": 412.296875
+        }
+      }
+    },
+    "sizes": {
+      "control": {
+        "main_js_bytes": 2797307,
+        "app_bytes": 15426779
+      },
+      "twoD": {
+        "main_js_bytes": 1621659,
+        "app_bytes": 13965755
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "control",
+      "run": 1,
+      "startup_s": 1.126208416,
+      "keymapCalls": 4,
+      "usbRequests": 28,
+      "keymapReadSpanMs": 74,
+      "idle_mode": "hidden app",
+      "idle_cpu_percent_one_core": 0.18500171301665527,
+      "idle_sample_seconds": 21.621421417,
+      "rss_mib": 566.9375,
+      "rss_samples_mib": [
+        567.046875,
+        567.015625,
+        567.015625,
+        567.015625,
+        567.015625,
+        566.96875,
+        566.96875,
+        566.96875,
+        566.96875,
+        566.9375,
+        566.9375,
+        566.9375,
+        566.984375,
+        566.921875,
+        566.890625,
+        566.890625,
+        566.890625,
+        566.890625,
+        566.890625,
+        566.890625,
+        566.890625
+      ]
+    },
+    {
+      "variant": "twoD",
+      "run": 1,
+      "startup_s": 0.9988430829999999,
+      "keymapCalls": 4,
+      "usbRequests": 28,
+      "keymapReadSpanMs": 75,
+      "idle_mode": "hidden app",
+      "idle_cpu_percent_one_core": 0.13928690175231756,
+      "idle_sample_seconds": 21.538277916,
+      "rss_mib": 390.078125,
+      "rss_samples_mib": [
+        410.671875,
+        390.109375,
+        390.109375,
+        390.109375,
+        390.109375,
+        390.0625,
+        390.0625,
+        390.0625,
+        390.046875,
+        390.03125,
+        390.03125,
+        390.03125,
+        390.03125,
+        390.03125,
+        390.078125,
+        390.078125,
+        390.078125,
+        390.078125,
+        390.078125,
+        390.078125,
+        390.078125
+      ]
+    },
+    {
+      "variant": "control",
+      "run": 2,
+      "startup_s": 1.095136583,
+      "keymapCalls": 4,
+      "usbRequests": 28,
+      "keymapReadSpanMs": 78,
+      "idle_mode": "hidden app",
+      "idle_cpu_percent_one_core": 0.2298588746959975,
+      "idle_sample_seconds": 21.752477499999998,
+      "rss_mib": 395.40625,
+      "rss_samples_mib": [
+        490.234375,
+        490.421875,
+        490.40625,
+        490.1875,
+        490.046875,
+        490.0,
+        423.1875,
+        395.40625,
+        395.40625,
+        395.40625,
+        395.9375,
+        395.9375,
+        365.8125,
+        320.9375,
+        290.578125,
+        280.359375,
+        280.359375,
+        277.609375,
+        238.140625,
+        230.78125,
+        212.984375
+      ]
+    },
+    {
+      "variant": "twoD",
+      "run": 2,
+      "startup_s": 0.9512728329999999,
+      "keymapCalls": 4,
+      "usbRequests": 28,
+      "keymapReadSpanMs": 75,
+      "idle_mode": "hidden app",
+      "idle_cpu_percent_one_core": 0.23286743894125536,
+      "idle_sample_seconds": 21.47144325,
+      "rss_mib": 412.296875,
+      "rss_samples_mib": [
+        412.390625,
+        412.53125,
+        412.34375,
+        412.34375,
+        412.34375,
+        412.34375,
+        412.34375,
+        412.359375,
+        412.359375,
+        412.359375,
+        412.296875,
+        412.28125,
+        412.28125,
+        412.28125,
+        412.28125,
+        310.890625,
+        237.65625,
+        214.40625,
+        215.625,
+        215.625,
+        215.625
+      ]
+    },
+    {
+      "variant": "control",
+      "run": 3,
+      "startup_s": 1.111307208,
+      "keymapCalls": 4,
+      "usbRequests": 28,
+      "keymapReadSpanMs": 74,
+      "idle_mode": "hidden app",
+      "idle_cpu_percent_one_core": 0.18508793868829668,
+      "idle_sample_seconds": 21.611348791000005,
+      "rss_mib": 173.65625,
+      "rss_samples_mib": [
+        173.65625,
+        173.609375,
+        173.609375,
+        173.609375,
+        173.625,
+        173.625,
+        173.625,
+        173.625,
+        173.625,
+        173.625,
+        173.65625,
+        173.65625,
+        173.65625,
+        173.65625,
+        173.703125,
+        173.828125,
+        173.828125,
+        173.828125,
+        173.828125,
+        173.828125,
+        173.828125
+      ]
+    },
+    {
+      "variant": "twoD",
+      "run": 3,
+      "startup_s": 1.0876739590000002,
+      "keymapCalls": 4,
+      "usbRequests": 28,
+      "keymapReadSpanMs": 72,
+      "idle_mode": "hidden app",
+      "idle_cpu_percent_one_core": 0.4177163748630604,
+      "idle_sample_seconds": 21.54571987499999,
+      "rss_mib": 302.25,
+      "rss_samples_mib": [
+        314.5,
+        314.4375,
+        314.4375,
+        314.421875,
+        314.421875,
+        314.421875,
+        314.25,
+        302.25,
+        302.40625,
+        302.390625,
+        302.390625,
+        291.015625,
+        287.5,
+        287.5,
+        287.65625,
+        287.6875,
+        287.71875,
+        287.75,
+        287.75,
+        287.78125,
+        287.84375
+      ]
+    }
+  ]
+}
