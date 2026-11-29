@@ -1,0 +1,156 @@
+--- a/src/store/devicesThunks.ts
++++ b/src/store/devicesThunks.ts
+@@ -48,6 +48,12 @@
+ import {loadDefinitionName} from './definitionNameSlice';
+ import {KeycodesVersionProtocolError} from 'src/utils/keycodes-version';
+
++// This hook is installed only by the explicit --startup-profile option.
++const startupPhase = <T>(name: string, work: () => T): T => {
++  const profiler = (globalThis as any).__viaStartupProfile;
++  return profiler ? profiler.measure(name, work) : work();
++};
++
+ const selectConnectedDeviceRetry = createRetry(8, 100);
+
+ export const selectConnectedDeviceByPath =
+@@ -68,14 +74,15 @@
+   async (dispatch) => {
+     const deviceInfo = extractDeviceInfo(connectedDevice);
+     try {
+-      await dispatch(loadKeycodesVersion(connectedDevice));
++      await startupPhase('keycodes', () => dispatch(loadKeycodesVersion(connectedDevice)));
+       dispatch(selectDevice(connectedDevice));
+       // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+-      await dispatch(loadMacros(connectedDevice));
+-      await dispatch(loadLayoutOptions());
++      await startupPhase('macros', () => dispatch(loadMacros(connectedDevice)));
++      await startupPhase('layoutOptions', () => dispatch(loadLayoutOptions()));
+
+       const {protocol} = connectedDevice;
+       try {
++        await startupPhase('lightingMenus', async () => {
+         if (protocol < 11) {
+           // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+           await dispatch(updateLightingData(connectedDevice));
+@@ -85,6 +92,7 @@
+           // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+           await dispatch(updateV3MenuData(connectedDevice));
+         }
++        });
+       } catch (e) {
+         dispatch(
+           logAppError({
+@@ -95,8 +103,9 @@
+       }
+
+       // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+-      await dispatch(loadKeymapFromDevice(connectedDevice));
++      await startupPhase('keymap', () => dispatch(loadKeymapFromDevice(connectedDevice)));
+       dispatch(markDeviceReady(connectedDevice.path));
++      (globalThis as any).__viaStartupProfile?.ready();
+       selectConnectedDeviceRetry.clear();
+     } catch (e) {
+       if (e instanceof KeycodesVersionProtocolError) {
+@@ -155,16 +164,16 @@
+     // Might be worth looking at whole store to work out which bits to store locally
+     const supportedIds = getSupportedIds(state);
+
+-    const recognisedDevices = await getRecognisedDevices(
++    const recognisedDevices = await startupPhase('discovery', () => getRecognisedDevices(
+       supportedIds,
+       forceRequest,
+-    );
+-
+-    const protocolVersions = await Promise.all(
++    ));
++
++    const protocolVersions = await startupPhase('protocol', () => Promise.all(
+       recognisedDevices.map((device) =>
+         new KeyboardAPI(device.path).getProtocolVersion(),
+       ),
+-    );
++    ));
+
+     const recognisedDevicesWithBadProtocol = recognisedDevices.filter(
+       (_, i) => protocolVersions[i] === -1,
+@@ -227,7 +236,7 @@
+         };
+       });
+
+-    await dispatch(reloadDefinitions(authorizedDevices));
++    await startupPhase('definitions', () => dispatch(reloadDefinitions(authorizedDevices)));
+
+     const newDefinitions = getDefinitions(getState());
+     const connectedDevices = authorizedDevices
+@@ -275,10 +284,12 @@
+   };
+
+ export const loadSupportedIds = (): AppThunk => async (dispatch) => {
++  await startupPhase('catalog', async () => {
+   await syncStore();
+   dispatch(updateSupportedIds(getSupportedIdsFromStore()));
+   // John you drongo, don't trust the compiler, dispatches are totes awaitable for async thunks
+   await dispatch(updateDefinitions(getDefinitionsFromStore()));
+   await dispatch(loadStoredCustomDefinitions());
++  });
+   dispatch(reloadConnectedDevices());
+ };
+--- a/src/utils/keyboard-api.ts
++++ b/src/utils/keyboard-api.ts
+@@ -295,7 +295,8 @@
+               layer * length * 2 + position, Math.min(224, length * 2 - position),
+             ));
+           }
+-          res(shiftBufferTo16Bit(bytes));
++          const profiler = (globalThis as any).__viaStartupProfile;
++          res(profiler ? profiler.measureSync('keymapDecode', () => shiftBufferTo16Bit(bytes)) : shiftBufferTo16Bit(bytes));
+         }});
+         if (!this.commandQueueWrapper.isFlushing) this.flushQueue();
+       });
+@@ -330,7 +331,8 @@
+       {res: [], remaining: length},
+     );
+     const yieldedRes = await Promise.all(promiseRes);
+-    return yieldedRes.flatMap(shiftBufferTo16Bit);
++    const profiler = (globalThis as any).__viaStartupProfile;
++    return profiler ? profiler.measureSync('keymapDecode', () => yieldedRes.flatMap(shiftBufferTo16Bit)) : yieldedRes.flatMap(shiftBufferTo16Bit);
+   }
+
+   async slowReadRawMatrix(
+--- a/src/store/keymapSlice.ts
++++ b/src/store/keymapSlice.ts
+@@ -149,7 +149,10 @@
+
+     for (var layerIndex = 0; layerIndex < numberOfLayers; layerIndex++) {
+       const keymap = await api.readRawMatrix(matrix, layerIndex);
+-      dispatch(loadLayerSuccess({layerIndex, keymap, devicePath: path}));
++      const profiler = (globalThis as any).__viaStartupProfile;
++      const applyLayer = () => dispatch(loadLayerSuccess({layerIndex, keymap, devicePath: path}));
++      if (profiler) profiler.measureSync('keymapDispatch', applyLayer);
++      else applyLayer();
+     }
+   };
+
+--- a/src/components/two-string/canvas-router.tsx
++++ b/src/components/two-string/canvas-router.tsx
+@@ -231,17 +231,17 @@
+   const {dimensions, configureKeyboardIsSelectable} = props;
+   return (
+     <>
+-      <KeyboardRouteGroup $position={0}>
++      <KeyboardRouteGroup $position={0} data-keyboard-route="/">
+         <ConfigureKeyboard
+           dimensions={dimensions}
+           selectable={configureKeyboardIsSelectable}
+           nDimension={'2D'}
+         />
+       </KeyboardRouteGroup>
+-      <KeyboardRouteGroup $position={1}>
++      <KeyboardRouteGroup $position={1} data-keyboard-route="/test">
+         <Test dimensions={dimensions} nDimension={'2D'} />
+       </KeyboardRouteGroup>
+-      <KeyboardRouteGroup $position={2}>
++      <KeyboardRouteGroup $position={2} data-keyboard-route="/design">
+         <Design dimensions={dimensions} nDimension={'2D'} />
+       </KeyboardRouteGroup>
+       <KeyboardRouteGroup $position={3}></KeyboardRouteGroup>

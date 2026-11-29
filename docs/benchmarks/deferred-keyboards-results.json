@@ -1,0 +1,1472 @@
+{
+  "date": "2026-11-29",
+  "machine": "Apple M4, 16 GiB RAM, macOS 27.2.1; Alice75 over USB; AC power",
+  "control": "v0.1.3 scene behavior plus the same opt-in phase profiler",
+  "candidate": "defer keyboard scenes until first active visit; retain committed scenes across hidden routes",
+  "method": {
+    "runs_per_variant": 3,
+    "excluded_warmups_per_variant": 1,
+    "order": [
+      "control-1",
+      "candidate-1",
+      "candidate-2",
+      "control-2",
+      "control-3",
+      "candidate-3"
+    ],
+    "startup": "process launch to full keymap, fonts ready, and two animation frames",
+    "routes": [
+      "/test",
+      "/",
+      "/design",
+      "/",
+      "/test",
+      "/"
+    ],
+    "route_latency": "history navigation to matching route canvas presence, font readiness, and two animation frames; excludes click dispatch and completion of the 250ms slide animation",
+    "closures": "normal Command-Q after every accepted run",
+    "profiling": "explicit --startup-profile; aggregate timings/counts only; disabled in normal launches"
+  },
+  "summary": {
+    "control": {
+      "startup_s": {
+        "median": 1.014724459,
+        "min": 1.00570775,
+        "max": 1.053438542
+      },
+      "navigation_ms": {
+        "median": 691,
+        "min": 686,
+        "max": 701
+      },
+      "presentation_ms": {
+        "median": 121,
+        "min": 121,
+        "max": 126
+      },
+      "canvases": {
+        "median": 274,
+        "min": 274,
+        "max": 274
+      },
+      "text_paints": {
+        "median": 233,
+        "min": 233,
+        "max": 233
+      },
+      "phases_ms": {
+        "catalog": {
+          "median": 19,
+          "min": 19,
+          "max": 20
+        },
+        "discovery": {
+          "median": 10,
+          "min": 6,
+          "max": 12
+        },
+        "protocol": {
+          "median": 10,
+          "min": 10,
+          "max": 12
+        },
+        "definitions": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "keycodes": {
+          "median": 0,
+          "min": 0,
+          "max": 1
+        },
+        "macros": {
+          "median": 43,
+          "min": 43,
+          "max": 48
+        },
+        "layoutOptions": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "lightingMenus": {
+          "median": 28,
+          "min": 28,
+          "max": 29
+        },
+        "keymapDecode": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "keymapDispatch": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "keymap": {
+          "median": 128,
+          "min": 126,
+          "max": 129
+        }
+      },
+      "native_ms": {
+        "hid_list": {
+          "median": 10,
+          "min": 4,
+          "max": 12
+        },
+        "hid_open": {
+          "median": 6,
+          "min": 6,
+          "max": 9
+        },
+        "hid_exchange": {
+          "median": 75,
+          "min": 72,
+          "max": 82
+        },
+        "hid_read_keymap": {
+          "median": 62,
+          "min": 62,
+          "max": 63
+        }
+      },
+      "tabs_ms": {
+        "first_test": {
+          "median": 78,
+          "min": 72,
+          "max": 84
+        },
+        "first_design": {
+          "median": 79,
+          "min": 75,
+          "max": 82
+        },
+        "revisit_test": {
+          "median": 58,
+          "min": 57,
+          "max": 64
+        },
+        "return_configure": {
+          "median": 61,
+          "min": 61,
+          "max": 62
+        }
+      }
+    },
+    "candidate": {
+      "startup_s": {
+        "median": 0.9526066670000001,
+        "min": 0.9068680840000001,
+        "max": 0.999524542
+      },
+      "navigation_ms": {
+        "median": 618,
+        "min": 595,
+        "max": 625
+      },
+      "presentation_ms": {
+        "median": 59,
+        "min": 57,
+        "max": 60
+      },
+      "canvases": {
+        "median": 83,
+        "min": 83,
+        "max": 83
+      },
+      "text_paints": {
+        "median": 104,
+        "min": 104,
+        "max": 104
+      },
+      "phases_ms": {
+        "catalog": {
+          "median": 19,
+          "min": 19,
+          "max": 23
+        },
+        "discovery": {
+          "median": 8,
+          "min": 7,
+          "max": 11
+        },
+        "protocol": {
+          "median": 10,
+          "min": 9,
+          "max": 16
+        },
+        "definitions": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "keycodes": {
+          "median": 0,
+          "min": 0,
+          "max": 1
+        },
+        "macros": {
+          "median": 43,
+          "min": 42,
+          "max": 46
+        },
+        "layoutOptions": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "lightingMenus": {
+          "median": 30,
+          "min": 28,
+          "max": 30
+        },
+        "keymapDecode": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "keymapDispatch": {
+          "median": 1,
+          "min": 0,
+          "max": 1
+        },
+        "keymap": {
+          "median": 111,
+          "min": 111,
+          "max": 112
+        }
+      },
+      "native_ms": {
+        "hid_list": {
+          "median": 7,
+          "min": 7,
+          "max": 11
+        },
+        "hid_open": {
+          "median": 6,
+          "min": 6,
+          "max": 7
+        },
+        "hid_exchange": {
+          "median": 76,
+          "min": 75,
+          "max": 81
+        },
+        "hid_read_keymap": {
+          "median": 61,
+          "min": 60,
+          "max": 61
+        }
+      },
+      "tabs_ms": {
+        "first_test": {
+          "median": 96,
+          "min": 94,
+          "max": 118
+        },
+        "first_design": {
+          "median": 89,
+          "min": 89,
+          "max": 90
+        },
+        "revisit_test": {
+          "median": 54,
+          "min": 54,
+          "max": 61
+        },
+        "return_configure": {
+          "median": 60,
+          "min": 59,
+          "max": 69
+        }
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "control",
+      "run": 1,
+      "excluded_warmup": false,
+      "reports": [
+        {
+          "startupProfile": true,
+          "kind": "startup",
+          "navigationMs": 691,
+          "keymapReadyMs": 570,
+          "presentationAfterKeymapMs": 121,
+          "phases": {
+            "catalog": {
+              "calls": 1,
+              "totalMs": 20,
+              "firstStartMs": 317,
+              "lastEndMs": 337,
+              "failures": 0
+            },
+            "discovery": {
+              "calls": 1,
+              "totalMs": 12,
+              "firstStartMs": 338,
+              "lastEndMs": 350,
+              "failures": 0
+            },
+            "protocol": {
+              "calls": 1,
+              "totalMs": 10,
+              "firstStartMs": 350,
+              "lastEndMs": 360,
+              "failures": 0
+            },
+            "definitions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 361,
+              "lastEndMs": 361,
+              "failures": 0
+            },
+            "keycodes": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 362,
+              "lastEndMs": 362,
+              "failures": 0
+            },
+            "macros": {
+              "calls": 1,
+              "totalMs": 43,
+              "firstStartMs": 368,
+              "lastEndMs": 411,
+              "failures": 0
+            },
+            "layoutOptions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 411,
+              "lastEndMs": 411,
+              "failures": 0
+            },
+            "lightingMenus": {
+              "calls": 1,
+              "totalMs": 29,
+              "firstStartMs": 411,
+              "lastEndMs": 440,
+              "failures": 0
+            },
+            "keymapDecode": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 464,
+              "lastEndMs": 524,
+              "failures": 0
+            },
+            "keymapDispatch": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 464,
+              "lastEndMs": 524,
+              "failures": 0
+            },
+            "keymap": {
+              "calls": 1,
+              "totalMs": 129,
+              "firstStartMs": 440,
+              "lastEndMs": 569,
+              "failures": 0
+            }
+          },
+          "bridge": {
+            "hid_list": {
+              "calls": 1,
+              "totalMs": 12,
+              "firstStartMs": 338,
+              "lastEndMs": 350,
+              "failures": 0
+            },
+            "hid_open": {
+              "calls": 1,
+              "totalMs": 6,
+              "firstStartMs": 350,
+              "lastEndMs": 356,
+              "failures": 0
+            },
+            "hid_exchange": {
+              "calls": 32,
+              "totalMs": 75,
+              "firstStartMs": 357,
+              "lastEndMs": 508,
+              "failures": 0
+            },
+            "hid_read_keymap": {
+              "calls": 4,
+              "totalMs": 62,
+              "firstStartMs": 449,
+              "lastEndMs": 524,
+              "failures": 0
+            }
+          },
+          "keymapUsbRequests": 28,
+          "textPaintCalls": 233,
+          "textPaintMs": 7,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83,
+          "processLaunchToReadySeconds": 1.053438542,
+          "validNativeReadCounters": true
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": true,
+          "latencyMs": 72,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 62,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/design",
+          "firstVisit": true,
+          "latencyMs": 79,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 66,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": false,
+          "latencyMs": 58,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 61,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        }
+      ]
+    },
+    {
+      "variant": "control",
+      "run": 2,
+      "excluded_warmup": false,
+      "reports": [
+        {
+          "startupProfile": true,
+          "kind": "startup",
+          "navigationMs": 686,
+          "keymapReadyMs": 565,
+          "presentationAfterKeymapMs": 121,
+          "phases": {
+            "catalog": {
+              "calls": 1,
+              "totalMs": 19,
+              "firstStartMs": 320,
+              "lastEndMs": 339,
+              "failures": 0
+            },
+            "discovery": {
+              "calls": 1,
+              "totalMs": 10,
+              "firstStartMs": 339,
+              "lastEndMs": 349,
+              "failures": 0
+            },
+            "protocol": {
+              "calls": 1,
+              "totalMs": 10,
+              "firstStartMs": 349,
+              "lastEndMs": 359,
+              "failures": 0
+            },
+            "definitions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 360,
+              "lastEndMs": 360,
+              "failures": 0
+            },
+            "keycodes": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 361,
+              "lastEndMs": 361,
+              "failures": 0
+            },
+            "macros": {
+              "calls": 1,
+              "totalMs": 43,
+              "firstStartMs": 367,
+              "lastEndMs": 410,
+              "failures": 0
+            },
+            "layoutOptions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 410,
+              "lastEndMs": 410,
+              "failures": 0
+            },
+            "lightingMenus": {
+              "calls": 1,
+              "totalMs": 28,
+              "firstStartMs": 410,
+              "lastEndMs": 438,
+              "failures": 0
+            },
+            "keymapDecode": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 462,
+              "lastEndMs": 521,
+              "failures": 0
+            },
+            "keymapDispatch": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 462,
+              "lastEndMs": 521,
+              "failures": 0
+            },
+            "keymap": {
+              "calls": 1,
+              "totalMs": 126,
+              "firstStartMs": 438,
+              "lastEndMs": 564,
+              "failures": 0
+            }
+          },
+          "bridge": {
+            "hid_list": {
+              "calls": 1,
+              "totalMs": 10,
+              "firstStartMs": 339,
+              "lastEndMs": 349,
+              "failures": 0
+            },
+            "hid_open": {
+              "calls": 1,
+              "totalMs": 6,
+              "firstStartMs": 349,
+              "lastEndMs": 355,
+              "failures": 0
+            },
+            "hid_exchange": {
+              "calls": 32,
+              "totalMs": 72,
+              "firstStartMs": 356,
+              "lastEndMs": 505,
+              "failures": 0
+            },
+            "hid_read_keymap": {
+              "calls": 4,
+              "totalMs": 63,
+              "firstStartMs": 446,
+              "lastEndMs": 521,
+              "failures": 0
+            }
+          },
+          "keymapUsbRequests": 28,
+          "textPaintCalls": 233,
+          "textPaintMs": 3,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83,
+          "processLaunchToReadySeconds": 1.014724459,
+          "validNativeReadCounters": true
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": true,
+          "latencyMs": 78,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 64,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/design",
+          "firstVisit": true,
+          "latencyMs": 82,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 55,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": false,
+          "latencyMs": 64,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 62,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        }
+      ]
+    },
+    {
+      "variant": "control",
+      "run": 3,
+      "excluded_warmup": false,
+      "reports": [
+        {
+          "startupProfile": true,
+          "kind": "startup",
+          "navigationMs": 701,
+          "keymapReadyMs": 575,
+          "presentationAfterKeymapMs": 126,
+          "phases": {
+            "catalog": {
+              "calls": 1,
+              "totalMs": 19,
+              "firstStartMs": 326,
+              "lastEndMs": 345,
+              "failures": 0
+            },
+            "discovery": {
+              "calls": 1,
+              "totalMs": 6,
+              "firstStartMs": 345,
+              "lastEndMs": 351,
+              "failures": 0
+            },
+            "protocol": {
+              "calls": 1,
+              "totalMs": 12,
+              "firstStartMs": 351,
+              "lastEndMs": 363,
+              "failures": 0
+            },
+            "definitions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 363,
+              "lastEndMs": 363,
+              "failures": 0
+            },
+            "keycodes": {
+              "calls": 1,
+              "totalMs": 1,
+              "firstStartMs": 364,
+              "lastEndMs": 365,
+              "failures": 0
+            },
+            "macros": {
+              "calls": 1,
+              "totalMs": 48,
+              "firstStartMs": 370,
+              "lastEndMs": 418,
+              "failures": 0
+            },
+            "layoutOptions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 418,
+              "lastEndMs": 418,
+              "failures": 0
+            },
+            "lightingMenus": {
+              "calls": 1,
+              "totalMs": 28,
+              "firstStartMs": 418,
+              "lastEndMs": 446,
+              "failures": 0
+            },
+            "keymapDecode": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 470,
+              "lastEndMs": 530,
+              "failures": 0
+            },
+            "keymapDispatch": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 470,
+              "lastEndMs": 530,
+              "failures": 0
+            },
+            "keymap": {
+              "calls": 1,
+              "totalMs": 128,
+              "firstStartMs": 446,
+              "lastEndMs": 574,
+              "failures": 0
+            }
+          },
+          "bridge": {
+            "hid_list": {
+              "calls": 1,
+              "totalMs": 4,
+              "firstStartMs": 346,
+              "lastEndMs": 350,
+              "failures": 0
+            },
+            "hid_open": {
+              "calls": 1,
+              "totalMs": 9,
+              "firstStartMs": 351,
+              "lastEndMs": 360,
+              "failures": 0
+            },
+            "hid_exchange": {
+              "calls": 32,
+              "totalMs": 82,
+              "firstStartMs": 360,
+              "lastEndMs": 515,
+              "failures": 0
+            },
+            "hid_read_keymap": {
+              "calls": 4,
+              "totalMs": 62,
+              "firstStartMs": 454,
+              "lastEndMs": 530,
+              "failures": 0
+            }
+          },
+          "keymapUsbRequests": 28,
+          "textPaintCalls": 233,
+          "textPaintMs": 3,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83,
+          "processLaunchToReadySeconds": 1.00570775,
+          "validNativeReadCounters": true
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": true,
+          "latencyMs": 84,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 59,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/design",
+          "firstVisit": true,
+          "latencyMs": 75,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 62,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": false,
+          "latencyMs": 57,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 61,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "run": 1,
+      "excluded_warmup": false,
+      "reports": [
+        {
+          "startupProfile": true,
+          "kind": "startup",
+          "navigationMs": 618,
+          "keymapReadyMs": 559,
+          "presentationAfterKeymapMs": 59,
+          "phases": {
+            "catalog": {
+              "calls": 1,
+              "totalMs": 19,
+              "firstStartMs": 327,
+              "lastEndMs": 346,
+              "failures": 0
+            },
+            "discovery": {
+              "calls": 1,
+              "totalMs": 11,
+              "firstStartMs": 347,
+              "lastEndMs": 358,
+              "failures": 0
+            },
+            "protocol": {
+              "calls": 1,
+              "totalMs": 10,
+              "firstStartMs": 358,
+              "lastEndMs": 368,
+              "failures": 0
+            },
+            "definitions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 369,
+              "lastEndMs": 369,
+              "failures": 0
+            },
+            "keycodes": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 370,
+              "lastEndMs": 370,
+              "failures": 0
+            },
+            "macros": {
+              "calls": 1,
+              "totalMs": 42,
+              "firstStartMs": 376,
+              "lastEndMs": 418,
+              "failures": 0
+            },
+            "layoutOptions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 418,
+              "lastEndMs": 418,
+              "failures": 0
+            },
+            "lightingMenus": {
+              "calls": 1,
+              "totalMs": 30,
+              "firstStartMs": 418,
+              "lastEndMs": 448,
+              "failures": 0
+            },
+            "keymapDecode": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 473,
+              "lastEndMs": 529,
+              "failures": 0
+            },
+            "keymapDispatch": {
+              "calls": 4,
+              "totalMs": 1,
+              "firstStartMs": 473,
+              "lastEndMs": 529,
+              "failures": 0
+            },
+            "keymap": {
+              "calls": 1,
+              "totalMs": 111,
+              "firstStartMs": 448,
+              "lastEndMs": 559,
+              "failures": 0
+            }
+          },
+          "bridge": {
+            "hid_list": {
+              "calls": 1,
+              "totalMs": 11,
+              "firstStartMs": 347,
+              "lastEndMs": 358,
+              "failures": 0
+            },
+            "hid_open": {
+              "calls": 1,
+              "totalMs": 7,
+              "firstStartMs": 358,
+              "lastEndMs": 365,
+              "failures": 0
+            },
+            "hid_exchange": {
+              "calls": 32,
+              "totalMs": 75,
+              "firstStartMs": 365,
+              "lastEndMs": 514,
+              "failures": 0
+            },
+            "hid_read_keymap": {
+              "calls": 4,
+              "totalMs": 61,
+              "firstStartMs": 456,
+              "lastEndMs": 529,
+              "failures": 0
+            }
+          },
+          "keymapUsbRequests": 28,
+          "textPaintCalls": 104,
+          "textPaintMs": 3,
+          "hidden": false,
+          "canvases": 83,
+          "routeCanvases": 83,
+          "processLaunchToReadySeconds": 0.9526066670000001,
+          "validNativeReadCounters": true
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": true,
+          "latencyMs": 118,
+          "textPaintCalls": 129,
+          "hidden": false,
+          "canvases": 191,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 54,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 191,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/design",
+          "firstVisit": true,
+          "latencyMs": 89,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 59,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": false,
+          "latencyMs": 54,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 69,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "run": 2,
+      "excluded_warmup": false,
+      "reports": [
+        {
+          "startupProfile": true,
+          "kind": "startup",
+          "navigationMs": 595,
+          "keymapReadyMs": 538,
+          "presentationAfterKeymapMs": 57,
+          "phases": {
+            "catalog": {
+              "calls": 1,
+              "totalMs": 19,
+              "firstStartMs": 310,
+              "lastEndMs": 329,
+              "failures": 0
+            },
+            "discovery": {
+              "calls": 1,
+              "totalMs": 8,
+              "firstStartMs": 329,
+              "lastEndMs": 337,
+              "failures": 0
+            },
+            "protocol": {
+              "calls": 1,
+              "totalMs": 9,
+              "firstStartMs": 337,
+              "lastEndMs": 346,
+              "failures": 0
+            },
+            "definitions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 346,
+              "lastEndMs": 346,
+              "failures": 0
+            },
+            "keycodes": {
+              "calls": 1,
+              "totalMs": 1,
+              "firstStartMs": 347,
+              "lastEndMs": 348,
+              "failures": 0
+            },
+            "macros": {
+              "calls": 1,
+              "totalMs": 46,
+              "firstStartMs": 353,
+              "lastEndMs": 399,
+              "failures": 0
+            },
+            "layoutOptions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 399,
+              "lastEndMs": 399,
+              "failures": 0
+            },
+            "lightingMenus": {
+              "calls": 1,
+              "totalMs": 28,
+              "firstStartMs": 399,
+              "lastEndMs": 427,
+              "failures": 0
+            },
+            "keymapDecode": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 451,
+              "lastEndMs": 508,
+              "failures": 0
+            },
+            "keymapDispatch": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 451,
+              "lastEndMs": 508,
+              "failures": 0
+            },
+            "keymap": {
+              "calls": 1,
+              "totalMs": 111,
+              "firstStartMs": 427,
+              "lastEndMs": 538,
+              "failures": 0
+            }
+          },
+          "bridge": {
+            "hid_list": {
+              "calls": 1,
+              "totalMs": 7,
+              "firstStartMs": 329,
+              "lastEndMs": 336,
+              "failures": 0
+            },
+            "hid_open": {
+              "calls": 1,
+              "totalMs": 6,
+              "firstStartMs": 336,
+              "lastEndMs": 342,
+              "failures": 0
+            },
+            "hid_exchange": {
+              "calls": 32,
+              "totalMs": 81,
+              "firstStartMs": 343,
+              "lastEndMs": 494,
+              "failures": 0
+            },
+            "hid_read_keymap": {
+              "calls": 4,
+              "totalMs": 60,
+              "firstStartMs": 436,
+              "lastEndMs": 508,
+              "failures": 0
+            }
+          },
+          "keymapUsbRequests": 28,
+          "textPaintCalls": 104,
+          "textPaintMs": 3,
+          "hidden": false,
+          "canvases": 83,
+          "routeCanvases": 83,
+          "processLaunchToReadySeconds": 0.9068680840000001,
+          "validNativeReadCounters": true
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": true,
+          "latencyMs": 94,
+          "textPaintCalls": 129,
+          "hidden": false,
+          "canvases": 191,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 51,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 191,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/design",
+          "firstVisit": true,
+          "latencyMs": 89,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 66,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": false,
+          "latencyMs": 61,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 60,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "run": 3,
+      "excluded_warmup": false,
+      "reports": [
+        {
+          "startupProfile": true,
+          "kind": "startup",
+          "navigationMs": 625,
+          "keymapReadyMs": 565,
+          "presentationAfterKeymapMs": 60,
+          "phases": {
+            "catalog": {
+              "calls": 1,
+              "totalMs": 23,
+              "firstStartMs": 327,
+              "lastEndMs": 350,
+              "failures": 0
+            },
+            "discovery": {
+              "calls": 1,
+              "totalMs": 7,
+              "firstStartMs": 350,
+              "lastEndMs": 357,
+              "failures": 0
+            },
+            "protocol": {
+              "calls": 1,
+              "totalMs": 16,
+              "firstStartMs": 357,
+              "lastEndMs": 373,
+              "failures": 0
+            },
+            "definitions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 373,
+              "lastEndMs": 373,
+              "failures": 0
+            },
+            "keycodes": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 374,
+              "lastEndMs": 374,
+              "failures": 0
+            },
+            "macros": {
+              "calls": 1,
+              "totalMs": 43,
+              "firstStartMs": 380,
+              "lastEndMs": 423,
+              "failures": 0
+            },
+            "layoutOptions": {
+              "calls": 1,
+              "totalMs": 0,
+              "firstStartMs": 423,
+              "lastEndMs": 423,
+              "failures": 0
+            },
+            "lightingMenus": {
+              "calls": 1,
+              "totalMs": 30,
+              "firstStartMs": 423,
+              "lastEndMs": 453,
+              "failures": 0
+            },
+            "keymapDecode": {
+              "calls": 4,
+              "totalMs": 0,
+              "firstStartMs": 477,
+              "lastEndMs": 534,
+              "failures": 0
+            },
+            "keymapDispatch": {
+              "calls": 4,
+              "totalMs": 1,
+              "firstStartMs": 477,
+              "lastEndMs": 535,
+              "failures": 0
+            },
+            "keymap": {
+              "calls": 1,
+              "totalMs": 112,
+              "firstStartMs": 453,
+              "lastEndMs": 565,
+              "failures": 0
+            }
+          },
+          "bridge": {
+            "hid_list": {
+              "calls": 1,
+              "totalMs": 7,
+              "firstStartMs": 350,
+              "lastEndMs": 357,
+              "failures": 0
+            },
+            "hid_open": {
+              "calls": 1,
+              "totalMs": 6,
+              "firstStartMs": 357,
+              "lastEndMs": 363,
+              "failures": 0
+            },
+            "hid_exchange": {
+              "calls": 32,
+              "totalMs": 76,
+              "firstStartMs": 363,
+              "lastEndMs": 519,
+              "failures": 0
+            },
+            "hid_read_keymap": {
+              "calls": 4,
+              "totalMs": 61,
+              "firstStartMs": 461,
+              "lastEndMs": 534,
+              "failures": 0
+            }
+          },
+          "keymapUsbRequests": 28,
+          "textPaintCalls": 104,
+          "textPaintMs": 2,
+          "hidden": false,
+          "canvases": 83,
+          "routeCanvases": 83,
+          "processLaunchToReadySeconds": 0.999524542,
+          "validNativeReadCounters": true
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": true,
+          "latencyMs": 96,
+          "textPaintCalls": 129,
+          "hidden": false,
+          "canvases": 191,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 52,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 191,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/design",
+          "firstVisit": true,
+          "latencyMs": 90,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 64,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/test",
+          "firstVisit": false,
+          "latencyMs": 54,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 108
+        },
+        {
+          "startupProfile": true,
+          "kind": "route",
+          "route": "/",
+          "firstVisit": false,
+          "latencyMs": 59,
+          "textPaintCalls": 0,
+          "hidden": false,
+          "canvases": 274,
+          "routeCanvases": 83
+        }
+      ]
+    }
+  ]
+}

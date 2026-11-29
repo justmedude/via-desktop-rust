@@ -1,6 +1,10 @@
 /* Minimal WebHID adapter for VIA's existing transport. Raw USB stays in Rust. */
 (() => {
-  const invoke = (...args) => window.__TAURI__.core.invoke(...args);
+  const invoke = (...args) => {
+    const work = () => window.__TAURI__.core.invoke(...args);
+    const profiler = window.__viaStartupProfile;
+    return profiler ? profiler.native(args[0], args[1], work) : work();
+  };
 
   const cache = new Map();
   class NativeDevice extends EventTarget {
