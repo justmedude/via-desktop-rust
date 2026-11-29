@@ -31,3 +31,7 @@ distributed under the same GPLv3 license; PNG/ICNS files are generated from it.
 Modifications dated 2026-11-29: default to the 2D-only frontend, remove Three.js
 color runtime, narrow legend redraw dependencies, validate layout imports before
 writes, and add synthetic import/export tests and macOS CI.
+
+Modifications dated 2026-11-29 (v0.1.4): defer and retain 2D keyboard scenes,
+preserve layers on hidden tester routes, add opt-in aggregate startup profiling,
+and add React lifecycle regressions and sanitized phase benchmarks.

@@ -297,15 +297,15 @@ manual keyboard testing; the handler tests mock the browser and hardware edges.
 Changes to `main` go through pull requests with passing CI. Direct pushes, force
 pushes, and branch deletion are blocked, including for administrators.
 
-### In development: deferred keyboard scenes and phase profiling
+### Deferred keyboard scenes and phase profiling (v0.1.4)
 
-The development candidate creates only the active keyboard scene at startup,
+The desktop creates only the active keyboard scene at startup,
 then mounts Key Tester and Design on first visit and retains visited scenes.
 A three-pair local comparison against v0.1.3 scene behavior, with matching
 profiling enabled, measured median startup of 1.015 s → 0.953 s (~6% shorter)
 and 274 → 83 initial canvases. First Key Tester/Design visits cost about 18/10 ms
 more; revisits were similar. Native keymap round trips stayed near 61–62 ms.
-This is not in the published v0.1.3 binary; no CPU or RAM improvement is claimed.
+Included since v0.1.4; no CPU or RAM improvement is claimed.
 
 See the [phase report and limitations](docs/benchmarks/deferred-keyboards.md)
 and [sanitized measurements](docs/benchmarks/deferred-keyboards-results.json).
