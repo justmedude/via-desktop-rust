@@ -8,11 +8,43 @@ This is an early macOS prototype, not an official VIA release or a complete Rust
 
 - Rust `hidapi` transport for VIA/QMK raw-HID commands, with bounded timeouts and response validation.
 - Tauri 2 shell using macOS WebKit.
+- 2D-only interface by default since v0.1.3, with no Three.js runtime or 3D models in the shipped frontend.
 - Native file export dialogs and bundled fonts.
 - A substantially smaller macOS app bundle in the tested prototype.
 - Upstream VIA keyboard catalog bundled for local use. Vendor-only definitions must be imported by the user; no Alice75 vendor JSON or personal keyboard layouts are included in this repository.
 
-## Benchmarks
+## 2D-only changes and benchmarks
+
+v0.1.3 removes the 3D scenes, renderer dependencies, model loaders, and model
+assets from the desktop frontend. It also replaces the remaining Three.js color
+utilities and avoids legend redraws when only keycap backgrounds or CSS scale
+change. VIA V2/V3 definitions, Key Tester, slider controls, and local JSON import
+remain supported. The full renderer remains available as a source-build option.
+
+A three-pair local pilot on Apple M4/16 GiB/macOS 27.2.1 with Alice75, both builds
+showing 2D, found:
+
+| Measurement | v0.1.2 full-renderer control | 2D-only candidate |
+| --- | ---: | ---: |
+| Median startup | 1.111 s | 0.999 s (~10% shorter) |
+| Main JavaScript | 2.80 MB | 1.62 MB (~42% smaller) |
+| Comparable app bundle | 15.43 MB | 13.97 MB (~9.5% smaller) |
+| Median background CPU, one core | 0.185% | 0.233% |
+| Median summed RSS | 395.4 MiB | 390.1 MiB |
+
+CPU stayed low and RSS ranges overlapped substantially: **no reliable CPU or RAM
+saving was demonstrated**. These are warm pilot measurements before final
+color/import changes and release packaging, not exact v0.1.3 download sizes or a
+general speed guarantee. Subsequent color/redraw cleanup removed another 15.2 KB
+of JavaScript and avoided two paints in a deterministic test sequence; no new
+end-to-end speed result is claimed for those changes.
+
+Read the [full 2D benchmark report](docs/benchmarks/2d-only.md) for ranges,
+methodology, validation, and limitations, or inspect the
+[sanitized measurements](docs/benchmarks/2d-only-results.json). No personal
+keyboard configuration is included in the published data.
+
+## Earlier Electron comparison
 
 Five measured warm launches per app after one excluded warm-up, on an Apple M4 Mac with 16 GiB RAM, on AC power. Medians:
 

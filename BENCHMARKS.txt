@@ -1,3 +1,7 @@
+The newer 2D-only benchmark report is at docs/benchmarks/2d-only.md.
+Its sanitized measurements are at docs/benchmarks/2d-only-results.json.
+The historical comparison below uses different builds and a different protocol.
+
 VIA desktop comparison — 2026-11-26
 
 Tested: updated VIA Local (Electron 45.5.0) versus VIA Rust (Tauri 2 / system WebKit), based on commit c9af281.
