@@ -200,9 +200,9 @@ overlap: this test demonstrates 85.7% fewer keymap bridge calls, not a meaningfu
 startup, load-time, CPU, or memory improvement on this board. Multi-board hardware
 latency was not measured.
 
-### Experimental 2D-only build
+### 2D-only desktop build
 
-Build with `VIA_2D_ONLY=1 npm run build:frontend`, followed by
+The default since v0.1.3 is 2D-only. Build with `npm run build:frontend`, followed by
 `npm run tauri:build`. This forces 2D even if a 3D preference is stored, removes
 the renderer selector, and keeps the key tester independent of model loading.
 Slider controls and VIA V2/V3 definitions remain supported. The build rejects
@@ -213,9 +213,9 @@ Three.js runtime modules are allowed in the 2D bundle. Keycap legends repaint
 when labels, text colors, texture sizes, or fonts change; background colors
 and CSS scaling alone do not repaint the legend canvas.
 
-This is an experimental variant, not part of v0.1.2. Measurements and functional
-validation determine whether it should become the default. To restore the full
-renderer build, run `npm run build:frontend` without the flag, then rebuild the app.
+To build the optional full renderer variant, run
+`VIA_2D_ONLY=0 npm run build:frontend`, then rebuild the app.
+The comparisons below describe the tested 2D candidate before release packaging.
 
 A local Apple M4 pilot (three alternating measured launches per build, Alice75,
 macOS 27.2.1) found median startup of 1.111 s for v0.1.2 displaying 2D versus
@@ -261,3 +261,6 @@ their JavaScript tests, and runs Rust unit tests on macOS. The 2D gate fails on
 any skipped JavaScript test. The ignored physical keyboard comparison is never
 run automatically. These checks do not replace real WebKit rendering tests or
 manual keyboard testing; the handler tests mock the browser and hardware edges.
+
+Changes to `main` go through pull requests with passing CI. Direct pushes, force
+pushes, and branch deletion are blocked, including for administrators.

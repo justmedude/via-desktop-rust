@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const checkout = path.join(root, ".frontend");
+// The desktop release uses 2D; set VIA_2D_ONLY=0 for the full renderer build.
+process.env.VIA_2D_ONLY ??= "1";
 const revision = "75a7275fd4e13b20f6d646583c5b6cbac8a9e92d";
 const run = (cmd, args, cwd = checkout) =>
   execFileSync(cmd, args, { cwd, stdio: "inherit" });
