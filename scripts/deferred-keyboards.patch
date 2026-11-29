@@ -1,0 +1,112 @@
+--- a/src/components/two-string/canvas-router.tsx
++++ b/src/components/two-string/canvas-router.tsx
+@@ -1,5 +1,5 @@
+ import {DefinitionVersionMap, KeyColorType} from '@the-via/reader';
+-import React, {useCallback, useEffect, useMemo, useRef} from 'react';
++import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+ import {shallowEqual} from 'react-redux';
+ import {
+   getCustomDefinitions,
+@@ -120,20 +120,19 @@
+         }}
+         ref={containerRef}
+       >
+-        {hideCanvasScene ? null : (
+-          <>
+-            <KeyboardBG
+-              onClick={terrainOnClick}
+-              $color={accentColor}
+-              $visible={!hideTerrainBG}
+-            />
+-            <KeyboardGroup
+-              containerDimensions={containerDimensions}
+-              configureKeyboardIsSelectable={configureKeyboardIsSelectable}
+-              loadProgress={loadProgress}
+-            />
+-          </>
++        {!hideCanvasScene && (
++          <KeyboardBG
++            onClick={terrainOnClick}
++            $color={accentColor}
++            $visible={!hideTerrainBG}
++          />
+         )}
++        <KeyboardGroup
++          activePath={hideCanvasScene ? null : path}
++          containerDimensions={containerDimensions}
++          configureKeyboardIsSelectable={configureKeyboardIsSelectable}
++          loadProgress={loadProgress}
++        />
+       </div>
+     </>
+   );
+@@ -177,7 +176,7 @@
+   left: 0;
+ `;
+ const KeyboardGroup = React.memo((props: any) => {
+-  const {loadProgress, configureKeyboardIsSelectable, containerDimensions} =
++  const {activePath, loadProgress, configureKeyboardIsSelectable, containerDimensions} =
+     props;
+   const [path] = useLocation();
+   const ref = useRef<HTMLDivElement>(null);
+@@ -220,6 +219,7 @@
+   return (
+     <KeyboardGroupContainer ref={ref}>
+       <Keyboards
++        activePath={activePath}
+         configureKeyboardIsSelectable={configureKeyboardIsSelectable}
+         loadProgress={loadProgress}
+         dimensions={containerDimensions}
+@@ -227,22 +227,38 @@
+     </KeyboardGroupContainer>
+   );
+ }, shallowEqual);
++// Mount on the first active visit, then retain the scene through hidden routes.
++// Render immediately on that visit; the effect only remembers the committed visit.
++const VisitedKeyboard = ({active, children}: {active: boolean; children: React.ReactNode}) => {
++  const [visited, setVisited] = useState(active);
++  useEffect(() => {
++    if (active) setVisited(true);
++  }, [active]);
++  return active || visited ? <>{children}</> : null;
++};
++
+ const Keyboards = React.memo((props: any) => {
+-  const {dimensions, configureKeyboardIsSelectable} = props;
++  const {activePath, dimensions, configureKeyboardIsSelectable} = props;
+   return (
+     <>
+       <KeyboardRouteGroup $position={0} data-keyboard-route="/">
++        <VisitedKeyboard active={activePath === '/'}>
+         <ConfigureKeyboard
+           dimensions={dimensions}
+           selectable={configureKeyboardIsSelectable}
+           nDimension={'2D'}
+         />
++        </VisitedKeyboard>
+       </KeyboardRouteGroup>
+       <KeyboardRouteGroup $position={1} data-keyboard-route="/test">
+-        <Test dimensions={dimensions} nDimension={'2D'} />
++        <VisitedKeyboard active={activePath === '/test'}>
++          <Test dimensions={dimensions} nDimension={'2D'} />
++        </VisitedKeyboard>
+       </KeyboardRouteGroup>
+       <KeyboardRouteGroup $position={2} data-keyboard-route="/design">
+-        <Design dimensions={dimensions} nDimension={'2D'} />
++        <VisitedKeyboard active={activePath === '/design'}>
++          <Design dimensions={dimensions} nDimension={'2D'} />
++        </VisitedKeyboard>
+       </KeyboardRouteGroup>
+       <KeyboardRouteGroup $position={3}></KeyboardRouteGroup>
+     </>
+--- a/src/components/n-links/keyboard/test.tsx
++++ b/src/components/n-links/keyboard/test.tsx
+@@ -74,7 +74,7 @@
+       dispatch(setTestMatrixEnabled(false));
+       testContext[0].clearTestKeys();
+     }
+-    if (path !== '/') {
++    if (['/test', '/design', '/debug'].includes(path)) {
+       dispatch(setLayer(0));
+     }
+   }, [path]); // Empty array ensures that effect is only run on mount and unmount

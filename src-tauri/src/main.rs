@@ -99,6 +99,11 @@ fn main() {
             } else {
                 window
             };
+            let window = if std::env::args().any(|a| a == "--startup-profile") {
+                window.initialization_script(include_str!("../../scripts/startup-profile.js"))
+            } else {
+                window
+            };
             window.build()?;
             Ok(())
         })
