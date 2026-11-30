@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 function setup(){
- let time=0;const reports=[];const location={pathname:'/'};
+ let time=0;const pending={current:false};const reports=[];const location={pathname:'/'};
  class Context{fillText(text){time+=2;return text.length}}
  const window={__TAURI_INTERNALS__:{invoke:async(command,args)=>{time+=3;return args}},__TAURI__:{core:{invoke:async(command,{report})=>reports.push(JSON.parse(report))}}};
  const history={pushState:(_,__,path)=>{location.pathname=path},replaceState:(_,__,path)=>{location.pathname=path}};
- const document={hidden:false,fonts:{ready:Promise.resolve()},querySelectorAll:()=>Array(7),querySelector:()=>({querySelectorAll:()=>Array(3)})};
+ const document={hidden:false,fonts:{ready:Promise.resolve()},querySelectorAll:selector=>selector==='canvas'?Array(7):pending.current?[{getClientRects:()=>[{}]}]:[],querySelector:()=>({querySelectorAll:()=>Array(3)})};
  vm.runInNewContext(fs.readFileSync(require.resolve('../scripts/startup-profile.js'),'utf8'),{window,CanvasRenderingContext2D:Context,performance:{now:()=>time},document,history,location,requestAnimationFrame:fn=>{time+=16;fn()},setTimeout:fn=>{time+=10;fn()}});
- return {window,reports,Context,history,advance:n=>{time+=n}};
+ return {window,reports,Context,history,pending,advance:n=>{time+=n}};
 }
 test('startup profiler preserves results/errors and emits aggregate allowlisted fields only',async()=>{
  const {window,reports,Context,advance}=setup();const p=window.__viaStartupProfile;
@@ -30,4 +30,8 @@ test('route measurements distinguish first visits and revisits without logging h
  history.pushState(null,'','/');await new Promise(setImmediate);
  history.pushState(null,'','/test');await new Promise(setImmediate);
  const routes=reports.filter(r=>r.kind==='route');assert.equal(routes.length,3);assert.deepEqual(routes.map(r=>r.firstVisit),[true,false,false]);assert.ok(routes.every(r=>r.routeCanvases===3));assert.ok(!JSON.stringify(routes).includes('synthetic-private'));
+});
+
+test('route readiness waits for visible panel loading to finish',async()=>{
+ const {window,reports,history,pending}=setup();await window.__viaStartupProfile.ready();pending.current=true;history.pushState(null,'','/test');assert.equal(reports.filter(r=>r.kind==='route').length,0);pending.current=false;await new Promise(setImmediate);const route=reports.find(r=>r.kind==='route');assert.equal(route.panelLoading,false);assert.equal(route.route,'/test');
 });

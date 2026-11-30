@@ -12,6 +12,9 @@ const run = (cmd, args, cwd = checkout) =>
 if (!fs.existsSync(checkout))
   run("git", ["clone", "https://github.com/the-via/app.git", checkout], root);
 run("git", ["checkout", "--detach", "--force", revision]);
+// Checkout retains untracked files; clear only additions owned by desktop patches.
+for (const file of ["src/components/lazy-pane.tsx", "src/components/test-context.ts"])
+  fs.rmSync(path.join(checkout, file), {force: true});
 run("npm", ["ci", "--ignore-scripts"]);
 run("npm", [
   "install",
@@ -46,7 +49,10 @@ if (process.env.VIA_2D_ONLY === "1") {
   run("git", ["apply", path.join(root, "scripts/2d-colors.patch")]);
   run("git", ["apply", path.join(root, "scripts/2d-redraw.patch")]);
   run("git", ["apply", path.join(root, "scripts/deferred-keyboards.patch")]);
+  run("git", ["apply", path.join(root, "scripts/keygroup-props.patch")]);
+  run("git", ["apply", path.join(root, "scripts/lazy-panels.patch")]);
 }
+run("git", ["apply", path.join(root, "scripts/macro-read-metadata.patch")]);
 run("npm", ["run", "build:kbs"]);
 fs.copyFileSync(
   path.join(root, "scripts/vite.desktop.config.mjs"),

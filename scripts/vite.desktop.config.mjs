@@ -30,6 +30,19 @@ export default defineConfig({
       },
     }] : []),
     react(),
+    ...(process.env.VIA_2D_ONLY === "1" ? [{
+      name: "verify-lazy-panels",
+      generateBundle(_, bundle) {
+        const panel = /\/src\/components\/(?:panes\/(?:design|settings|debug|hid-console|test)|n-links\/keyboard\/(?:test|design))\.tsx$/;
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== "chunk" || !chunk.isEntry) continue;
+          for (const [id, info] of Object.entries(chunk.modules)) {
+            if (info.renderedLength && panel.test(id)) this.error("Secondary panel retained in entry chunk: " + id);
+          }
+        }
+        console.log("Verified lazy panels: secondary panel modules excluded from the entry chunk.");
+      },
+    }] : []),
     {
       name: "definition-hash",
       transformIndexHtml: {
