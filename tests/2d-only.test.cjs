@@ -19,7 +19,7 @@ test('2D key tester renders without importing a 3D progress hook',{skip:!ts||!tw
  'src/store/hooks':{useAppSelector:fn=>fn()},'react-redux':{useDispatch:()=>()=>{}},
  '@react-three/drei':{useProgress:()=>{throw Error('3D hook must not be imported')}} ,
  '../void/test-keyboard-sounds':{TestKeyboardSoundsMode:{}},
- 'react-i18next':{useTranslation:()=>({t:x=>x})},
+ 'react-i18next':{useTranslation:()=>({t:x=>x})},'../test-context':{TestContext:{}},
  };
  const exports={};const source=fs.readFileSync(root+'/src/components/panes/test.tsx','utf8');
  vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,{exports,require:n=>imports[n]||generic});

@@ -1,0 +1,155 @@
+--- a/src/utils/pane-config.ts
++++ b/src/utils/pane-config.ts
+@@ -1,3 +1,4 @@
++import {lazyPane} from '../components/lazy-pane';
+ import {
+   faBrush,
+   faBug,
+@@ -7,12 +8,14 @@
+   faStethoscope,
+ } from '@fortawesome/free-solid-svg-icons';
+ import {ConfigurePane} from '../components/panes/configure';
+-import {Debug} from '../components/panes/debug';
+-import {DesignTab} from '../components/panes/design';
+-import {Settings} from '../components/panes/settings';
+-import {Test} from '../components/panes/test';
++
+ import {ErrorsPaneConfig} from '../components/panes/errors';
+-import {HIDConsole} from '../components/panes/hid-console';
++
++const Debug = lazyPane(() => import('../components/panes/debug').then(module => ({default: module.Debug})));
++const DesignTab = lazyPane(() => import('../components/panes/design').then(module => ({default: module.DesignTab})));
++const Settings = lazyPane(() => import('../components/panes/settings').then(module => ({default: module.Settings})));
++const Test = lazyPane(() => import('../components/panes/test').then(module => ({default: module.Test})));
++export const HIDConsole = lazyPane(() => import('../components/panes/hid-console').then(module => ({default: module.HIDConsole})));
+
+ export default [
+   {
+--- a/src/Routes.tsx
++++ b/src/Routes.tsx
+@@ -1,16 +1,15 @@
+ import {UnconnectedGlobalMenu} from './components/menus/global';
+ import {Route} from 'wouter';
+-import PANES from './utils/pane-config';
++import PANES, {HIDConsole} from './utils/pane-config';
+ import {Home} from './components/Home';
+ import {createGlobalStyle} from 'styled-components';
+ import {CanvasRouter as CanvasRouter2D} from './components/two-string/canvas-router';
+-import {TestContext} from './components/panes/test';
+-import {useMemo, useState} from 'react';
++import {TestContext} from './components/test-context';
++import {useEffect, useMemo, useState} from 'react';
+ import {OVERRIDE_HID_CHECK} from './utils/override';
+ import {useAppSelector} from './store/hooks';
+ import {getRenderMode, getShowConsoleTab} from './store/settingsSlice';
+ import {useLocation} from 'wouter';
+-import {HIDConsole} from './components/panes/hid-console';
+ import styled from 'styled-components';
+
+ const GlobalStyle = createGlobalStyle`
+@@ -30,6 +29,10 @@
+
+   const showConsoleTab = useAppSelector(getShowConsoleTab);
+   const [location] = useLocation();
++  const [visitedConsole, setVisitedConsole] = useState(false);
++  useEffect(() => {
++    if (showConsoleTab && location === '/console') setVisitedConsole(true);
++  }, [showConsoleTab, location]);
+   const RouteComponents = useMemo(
+     () =>
+       PANES.filter((pane) => pane.key !== 'console').map((pane) => {
+@@ -51,7 +54,7 @@
+
+           <Home hasHIDSupport={hasHIDSupport}>
+             {RouteComponents}
+-            {showConsoleTab && (
++            {showConsoleTab && (visitedConsole || location === '/console') && (
+               <PersistentPane $active={location === '/console'}>
+                 <HIDConsole isActive={location === '/console'} />
+               </PersistentPane>
+--- a/src/components/panes/test.tsx
++++ b/src/components/panes/test.tsx
+@@ -51,10 +51,8 @@
+   flex-direction: column;
+ `;
+
+-export const TestContext = React.createContext([
+-  {clearTestKeys: () => {}},
+-  (...a: any[]) => {},
+-] as const);
++export {TestContext} from '../test-context';
++import {TestContext} from '../test-context';
+
+ export const Test: FC = () => {
+   const {t} = useTranslation();
+--- a/src/components/n-links/keyboard/test.tsx
++++ b/src/components/n-links/keyboard/test.tsx
+@@ -25,7 +25,7 @@
+ import {useMatrixTest} from 'src/utils/use-matrix-test';
+ import {useLocation} from 'wouter';
+ import fullKeyboardDefinition from '../../../utils/test-keyboard-definition.json';
+-import {TestContext} from '../../panes/test';
++import {TestContext} from '../../test-context';
+ import {getKeyboardCanvas} from './configure';
+ const EMPTY_ARR = [] as any[];
+ const EMPTY_KEYMAP: number[] = [];
+--- /dev/null
++++ b/src/components/test-context.ts
+@@ -0,0 +1,6 @@
++import React from 'react';
++
++export const TestContext = React.createContext([
++  {clearTestKeys: () => {}},
++  (...a: any[]) => {},
++] as const);
+--- /dev/null
++++ b/src/components/lazy-pane.tsx
+@@ -0,0 +1,34 @@
++import React, {Component, ComponentType, lazy, Suspense, useState} from 'react';
++
++type BoundaryProps = {children: React.ReactNode; retry: () => void};
++class PaneBoundary extends Component<BoundaryProps, {failed: boolean}> {
++  state = {failed: false};
++  static getDerivedStateFromError() { return {failed: true}; }
++  render() {
++    return this.state.failed ? (
++      <div role="alert" style={{padding: 20}}>
++        Could not open this panel. <button onClick={this.props.retry}>Retry</button>
++      </div>
++    ) : this.props.children;
++  }
++}
++
++// Cache successful lazy modules across route remounts; retry only the failed panel.
++export function lazyPane(load: () => Promise<{default: ComponentType<any>}>) {
++  let cached = lazy(load);
++  return function LazyPane(props: any) {
++    const [state, setState] = useState(() => ({Panel: cached, attempt: 0}));
++    const retry = () => {
++      cached = lazy(load);
++      setState(previous => ({Panel: cached, attempt: previous.attempt + 1}));
++    };
++    const Panel = state.Panel;
++    return (
++      <PaneBoundary key={state.attempt} retry={retry}>
++        <Suspense fallback={<div role="status" data-panel-loading="true" style={{padding: 20}}>Loading panel…</div>}>
++          <Panel {...props} />
++        </Suspense>
++      </PaneBoundary>
++    );
++  };
++}
+--- a/src/components/two-string/canvas-router.tsx
++++ b/src/components/two-string/canvas-router.tsx
+@@ -22,8 +22,9 @@
+ import styled from 'styled-components';
+ import {useLocation} from 'wouter';
+ import {ConfigureKeyboard} from '../n-links/keyboard/configure';
+-import {Design} from '../n-links/keyboard/design';
+-import {Test} from '../n-links/keyboard/test';
++import {lazyPane} from '../lazy-pane';
++const Design = lazyPane(() => import('../n-links/keyboard/design').then(module => ({default: module.Design})));
++const Test = lazyPane(() => import('../n-links/keyboard/test').then(module => ({default: module.Test})));
+
+ const KeyboardBG = styled.div<{
+   onClick: () => void;

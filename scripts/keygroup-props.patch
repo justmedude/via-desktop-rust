@@ -1,0 +1,90 @@
+--- a/src/components/n-links/key-group.ts
++++ b/src/components/n-links/key-group.ts
+@@ -42,7 +42,7 @@
+     mode: props.mode,
+     position: position,
+     rotation: rotation,
+-    scale: getScale(k, scale),
++    scale: scale,
+     textureWidth: k.w,
+     textureHeight: k.h,
+     textureOffsetX: !!k.w2 ? Math.abs(k.w2 - k.w) : 0,
+@@ -136,7 +136,7 @@
+       return {
+         position: getPosition(x + minX, y + minY),
+         rotation: [0, 0, -r],
+-        scale: [normalizedWidth, normalizedHeight, 1],
++        scale: getScale(k, [normalizedWidth, normalizedHeight, 1]),
+         color,
+         meshKey,
+         idx: i,
+--- a/src/components/two-string/key-group.tsx
++++ b/src/components/two-string/key-group.tsx
+@@ -8,7 +8,6 @@
+ import {KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
+ import {getHex} from 'src/utils/color-math';
+ import {
+-  calculateKeyboardFrameDimensions,
+   CSSVarObject,
+   getComboKeyProps,
+ } from 'src/utils/keyboard-rendering';
+@@ -22,7 +21,7 @@
+ import {CaseInsideBorder} from './case';
+ import {Keycap} from './unit-key/keycap';
+
+-const KeyGroupContainer = styled.div<{height: number; width: number}>`
++const KeyGroupContainer = styled.div`
+   position: absolute;
+   top: ${(p) => CaseInsideBorder * 1.5}px;
+   left: ${(p) => CaseInsideBorder * 1.5}px;
+@@ -64,6 +63,8 @@
+     return getKeysKeys(props, keyColorPalette, dispatch, getPosition);
+   }, [
+     keys,
++    props.definition.vendorProductId,
++    dispatch,
+     keyColorPalette,
+     props.onKeycapPointerDown,
+     props.onKeycapPointerOver,
+@@ -71,26 +72,18 @@
+   const labels = useMemo(() => {
+     return getLabels(props, macroExpressions, basicKeyToByte, byteToKey, keycodeLUT);
+   }, [keys, props.matrixKeycodes, macroExpressions, basicKeyToByte, byteToKey, props.definition, keycodeLUT]);
+-  const {width, height} = calculateKeyboardFrameDimensions(keys);
++  const comboProps = useMemo(() => keys.map(getComboKeyProps), [keys]);
+   const elems = useMemo(() => {
+     return props.keys.map((k, i) => {
+-      return k.d ? null : (
+-        <Keycap
+-          {...getComboKeyProps(k)}
+-          {...getKeycapSharedProps(
+-            k,
+-            i,
+-            props,
+-            keysKeys,
+-            selectedKeyIndex,
+-            labels,
+-            skipFontCheck,
+-          )}
+-        />
++      if (k.d) return null;
++      const {key, ...sharedProps} = getKeycapSharedProps(
++        k, i, props, keysKeys, selectedKeyIndex, labels, skipFontCheck,
+       );
++      return <Keycap key={key} {...comboProps[i]} {...sharedProps} />;
+     });
+   }, [
+     keys,
++    comboProps,
+     selectedKeyIndex,
+     labels,
+     props.pressedKeys,
+@@ -101,8 +94,6 @@
+   ]);
+   return (
+     <KeyGroupContainer
+-      height={height}
+-      width={width}
+       style={{pointerEvents: props.selectable ? 'all' : 'none'}}
+     >
+       {elems}

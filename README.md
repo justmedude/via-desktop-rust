@@ -312,3 +312,18 @@ and [sanitized measurements](docs/benchmarks/deferred-keyboards-results.json).
 An opt-in `--startup-profile` launch records aggregate discovery, definition,
 USB bridge, decode, dispatch, presentation, and route timings locally. The
 profiler is disabled during normal launches and collects no keyboard contents.
+
+### On-demand panels and fewer updates (development)
+
+The next optimization batch loads secondary panels and Tester/Design code on
+first use, avoids two duplicate macro metadata commands, and stabilizes 2D
+keycap geometry props. In a synthetic 83-key React test, selecting one key
+invalidated one memoized child instead of 83; moving selection invalidated two.
+The initial entry JavaScript is 37.7 KB (2.34%) smaller.
+
+A three-pair local comparison against v0.1.4 measured median startup of
+957 → 921 ms, with overlapping ranges, and macro loading of 44 → 38 ms.
+First Tester/Design visits cost 5/11 ms more. These small pilot results do not
+establish a general startup, CPU, or RAM improvement. This work is not yet in
+the v0.1.4 download. See the [report](docs/benchmarks/lazy-panels.md) and
+[sanitized measurements](docs/benchmarks/lazy-panels-results.json).

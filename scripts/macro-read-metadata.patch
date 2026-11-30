@@ -1,0 +1,114 @@
+--- a/src/utils/macro-api/macro-api.common.ts
++++ b/src/utils/macro-api/macro-api.common.ts
+@@ -12,8 +12,10 @@
+   errorMessage?: string;
+ };
+
++export type MacroReadMetadata = {macroCount: number; macroBufferSize: number};
++
+ export interface IMacroAPI {
+-  readRawKeycodeSequences(): Promise<RawKeycodeSequence[]>;
++  readRawKeycodeSequences(metadata?: MacroReadMetadata): Promise<RawKeycodeSequence[]>;
+   writeRawKeycodeSequences(sequences: RawKeycodeSequence[]): void;
+   rawKeycodeSequencesToMacroBytes(sequences: RawKeycodeSequence[]): number[];
+ }
+--- a/src/utils/macro-api/macro-api.ts
++++ b/src/utils/macro-api/macro-api.ts
+@@ -2,6 +2,7 @@
+ import type {KeyboardAPI} from '../keyboard-api';
+ import {
+   IMacroAPI,
++  MacroReadMetadata,
+   ValidationResult,
+   KeyAction,
+   MacroTerminator,
+@@ -77,19 +78,15 @@
+     private byteToKey: Record<number, string>,
+   ) {}
+
+-  async readRawKeycodeSequences(): Promise<RawKeycodeSequence[]> {
+-    const bytes = await this.keyboardApi.getMacroBytes();
+-    const macroCount = await this.keyboardApi.getMacroCount();
++  async readRawKeycodeSequences(metadata?: MacroReadMetadata): Promise<RawKeycodeSequence[]> {
++    const macroCount = metadata?.macroCount ?? await this.keyboardApi.getMacroCount();
++    if (macroCount === 0) throw Error('Macros are disabled');
++    const bytes = await this.keyboardApi.getMacroBytes(metadata?.macroBufferSize);
+
+     let macroId = 0;
+     let i = 0;
+     const sequences: RawKeycodeSequence[] = [];
+     let currentSequence: RawKeycodeSequence = [];
+-
+-    // If macroCount is 0, macros are disabled
+-    if (macroCount === 0) {
+-      throw Error('Macros are disabled');
+-    }
+
+     while (i < bytes.length && macroId < macroCount) {
+       let byte = bytes[i];
+--- a/src/utils/macro-api/macro-api.v11.ts
++++ b/src/utils/macro-api/macro-api.v11.ts
+@@ -7,6 +7,7 @@
+   KeyAction,
+   ValidationResult,
+   IMacroAPI,
++  MacroReadMetadata,
+ } from './macro-api.common';
+ import {RawKeycodeSequence, RawKeycodeSequenceAction} from './types';
+
+@@ -93,19 +94,15 @@
+     private byteToKey: Record<number, string>,
+   ) {}
+
+-  async readRawKeycodeSequences(): Promise<RawKeycodeSequence[]> {
+-    const bytes = await this.keyboardApi.getMacroBytes();
+-    const macroCount = await this.keyboardApi.getMacroCount();
++  async readRawKeycodeSequences(metadata?: MacroReadMetadata): Promise<RawKeycodeSequence[]> {
++    const macroCount = metadata?.macroCount ?? await this.keyboardApi.getMacroCount();
++    if (macroCount === 0) throw Error('Macros are disabled');
++    const bytes = await this.keyboardApi.getMacroBytes(metadata?.macroBufferSize);
+
+     let macroId = 0;
+     let i = 0;
+     const sequences: RawKeycodeSequence[] = [];
+     let currentSequence: RawKeycodeSequence = [];
+-
+-    // If macroCount is 0, macros are disabled
+-    if (macroCount === 0) {
+-      throw Error('Macros are disabled');
+-    }
+
+     while (i < bytes.length && macroId < macroCount) {
+       let byte = bytes[i];
+--- a/src/utils/keyboard-api.ts
++++ b/src/utils/keyboard-api.ts
+@@ -597,8 +597,8 @@
+
+   // From protocol: id_dynamic_keymap_macro_get_buffer <offset> <size> ^<data>
+   // offset is 16bit. size is 8bit.
+-  async getMacroBytes(): Promise<number[]> {
+-    const macroBufferSize = await this.getMacroBufferSize();
++  async getMacroBytes(knownBufferSize?: number): Promise<number[]> {
++    const macroBufferSize = knownBufferSize ?? await this.getMacroBufferSize();
+     // Can only get 28 bytes at a time
+     const size = 28;
+     const bytesP = [];
+--- a/src/store/macrosSlice.ts
++++ b/src/store/macrosSlice.ts
+@@ -76,9 +76,14 @@
+         const keycodesVersion = getSelectedKeycodesVersion(state);
+         const macroApi = getMacroAPI(protocol, keycodesVersion, api);
+         if (macroApi) {
+-          const sequences = await macroApi.readRawKeycodeSequences();
++          // Share metadata only within this load; do not cache it across devices/reconnects.
++          const macroCount = await api.getMacroCount();
++          if (macroCount === 0) {
++            dispatch(setMacrosNotSupported());
++            return;
++          }
+           const macroBufferSize = await api.getMacroBufferSize();
+-          const macroCount = await api.getMacroCount();
++          const sequences = await macroApi.readRawKeycodeSequences({macroCount, macroBufferSize});
+           dispatch(
+             loadMacrosSuccess({ast: sequences, macroBufferSize, macroCount}),
+           );

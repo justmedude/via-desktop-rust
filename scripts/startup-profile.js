@@ -34,6 +34,7 @@
   const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const snapshot = route => ({
     hidden: document.hidden,
+    panelLoading: [...document.querySelectorAll('[data-panel-loading]')].some(node => node.getClientRects().length > 0),
     canvases: document.querySelectorAll('canvas').length,
     routeCanvases: document.querySelector(`[data-keyboard-route="${route}"]`)?.querySelectorAll('canvas').length || 0,
   });
@@ -64,7 +65,7 @@
     const firstVisit = !seen.has(route);
     seen.add(route);
     const deadline = now() + 5000;
-    while (!snapshot(route).routeCanvases && now() < deadline && token === navigation) await new Promise(resolve => setTimeout(resolve, 10));
+    while ((!snapshot(route).routeCanvases || snapshot(route).panelLoading) && now() < deadline && token === navigation) await new Promise(resolve => setTimeout(resolve, 10));
     if (token !== navigation) return;
     await document.fonts.ready;
     await frames();
